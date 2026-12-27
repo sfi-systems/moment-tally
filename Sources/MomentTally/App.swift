@@ -120,6 +120,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// A silent CloudKit notification: another device wrote something
+    /// (#243). AppKit hands it over with no completion handler — unlike
+    /// iOS, a running Mac app owes the system no answer about what it did
+    /// with the time — so this is a plain hand-off to the model, which
+    /// decides whether the payload is ours and whether sync is even on.
+    ///
+    /// Registration is not here: `AppModel.startCloudSync` does it, where
+    /// both shells already know sync is on and entitled.
+    func application(_ application: NSApplication,
+                     didReceiveRemoteNotification userInfo: [String: Any]) {
+        Task { @MainActor in await model?.handleRemoteNotification(userInfo) }
+    }
+
+    /// The registration failed — no APNs token, so no silent pushes. Sync
+    /// keeps working on its periodic cadence and its kicks, which is why
+    /// this is a log line and not an error surfaced to the user.
+    func application(_ application: NSApplication,
+                     didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NSLog("CloudKit push: registration failed: %@", error.localizedDescription)
+    }
+
     /// A Dock-tile click with no window up opens the launcher, rather than
     /// AppKit's default (an untitled document we don't have). The
     /// `hasVisibleWindows` flag is no use here: the status item's own

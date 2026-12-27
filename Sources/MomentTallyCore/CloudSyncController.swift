@@ -30,7 +30,7 @@ package final class CloudSyncController {
     /// Called after a run that changed local data, so the UI reloads.
     package var onLocalChange: () -> Void = {}
 
-    @ObservationIgnored private var syncTask: Task<Void, Never>?
+    @ObservationIgnored private var syncTask: Task<Bool, Never>?
     @ObservationIgnored private var kickTask: Task<Void, Never>?
     @ObservationIgnored private var periodicTask: Task<Void, Never>?
     @ObservationIgnored private var rerunRequested = false
@@ -51,8 +51,9 @@ package final class CloudSyncController {
 
     // MARK: Triggers
 
-    /// The steady background cadence — with automatic sync off on the
-    /// engine, this is also what stands in for push-driven sync in v1.
+    /// The steady background cadence — the correctness floor. Pushes
+    /// (#243) make a remote edit arrive sooner; this is what guarantees it
+    /// arrives at all, so it stays on at the same interval.
     package func startPeriodicSync(every seconds: Double = 60) {
         periodicTask?.cancel()
         periodicTask = Task { [weak self] in
@@ -81,30 +82,43 @@ package final class CloudSyncController {
     }
 
     /// Run a sync immediately; if one is in flight, run another after it.
-    package func syncNow() async {
+    ///
+    /// - Returns: whether the run changed local data. A caller that must
+    ///   answer the system for the work it asked for — the remote-
+    ///   notification handlers of #243, which owe iOS a
+    ///   `UIBackgroundFetchResult` — needs that answer; every other caller
+    ///   discards it and reads `onLocalChange` instead. A call that only
+    ///   queued a rerun behind an in-flight run reports `false`: it did no
+    ///   work itself, and the run it queued reports for itself.
+    @discardableResult
+    package func syncNow() async -> Bool {
         if syncTask != nil {
             rerunRequested = true
-            return
+            return false
         }
         let task = Task { await runOnce() }
         syncTask = task
-        await task.value
+        var changed = await task.value
         syncTask = nil
         if rerunRequested {
             rerunRequested = false
-            await syncNow()
+            let rerunChanged = await syncNow()
+            changed = changed || rerunChanged
         }
+        return changed
     }
 
-    private func runOnce() async {
+    private func runOnce() async -> Bool {
         status = .syncing
         do {
             let changed = try await transport.syncNow()
             lastSyncedAt = Date()
             status = .idle
             if changed { onLocalChange() }
+            return changed
         } catch {
             status = .error(error.localizedDescription)
+            return false
         }
     }
 }

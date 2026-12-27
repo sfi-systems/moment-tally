@@ -32,6 +32,20 @@ package enum BuildEntitlements {
         else { return nil }
         return value as? String
     }()
+
+    /// The APNs environment this binary is signed for (#243) — the claimed
+    /// value of com.apple.developer.aps-environment, which sign-app.sh
+    /// copies from the provisioning profile. nil when the binary claims
+    /// none, which is every build signed against a profile minted before
+    /// the App ID gained the Push capability; push registration then never
+    /// happens and sync stays on its polled cadence.
+    package static let pushEnvironment: String? = {
+        guard let task = SecTaskCreateFromSelf(nil),
+              let value = SecTaskCopyValueForEntitlement(
+                task, "com.apple.developer.aps-environment" as CFString, nil)
+        else { return nil }
+        return value as? String
+    }()
     #else
     // SecTask is macOS-only. On iOS the claim is read from the binary
     // itself (EmbeddedEntitlements below) — the same per-build truth the
@@ -57,7 +71,26 @@ package enum BuildEntitlements {
         return EmbeddedEntitlements.claims[
             "com.apple.developer.icloud-container-environment"] as? String ?? "Development"
     }()
+
+    /// The APNs environment this build runs against (#243). iOS spells the
+    /// claim `aps-environment`, not the macOS name; Xcode writes
+    /// `development` into the entitlements file and the App Store export
+    /// rewrites it to `production`, so the value read back is the truth for
+    /// this build. Unlike the container environment there is no default: a
+    /// build carrying no claim cannot receive a push, and saying nil is how
+    /// `pushAvailable` knows.
+    package static let pushEnvironment: String? = {
+        EmbeddedEntitlements.claims["aps-environment"] as? String
+    }()
     #endif
+
+    /// Whether this binary may register for remote notifications — both
+    /// halves of push-driven sync (#243) must be claimed: the APNs
+    /// environment, and the CloudKit container whose subscription is what
+    /// the notification is about. Registering without the APNs claim only
+    /// earns a didFailToRegister callback, so the gate keeps the failure
+    /// out of the log of every unprovisioned dev build.
+    package static var pushAvailable: Bool { cloudKitAvailable && pushEnvironment != nil }
 }
 
 #if !os(macOS)

@@ -51,6 +51,7 @@
 		3C748FABFB6CF5C687D541C5 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		4684C0F7EFE43D1F365A023F /* MomentTallyWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MomentTallyWidgets.swift; sourceTree = "<group>"; };
 		52820224ADB3C49191ACEAA8 /* MomentTallyIOSApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = MomentTallyIOSApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		745B114B24A4648DC64A59C2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		8DD13883BA5D9699BE764AF8 /* MomentTallyWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = MomentTallyWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A36D5D4D5E2EBDFBBB2F4ACD /* StopTimerIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StopTimerIntent.swift; sourceTree = "<group>"; };
 		B1223BB1EB303355729EE573 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -92,6 +93,7 @@
 			isa = PBXGroup;
 			children = (
 				BD36CA1769F3561BA8DFDBF9 /* Assets.xcassets */,
+				745B114B24A4648DC64A59C2 /* Info.plist */,
 				E6A98D4C5AC8C30D49CAFE5F /* InfoPlist.xcstrings */,
 				3ABD0256015B080A35B2C317 /* Localizable.xcstrings */,
 				FE8B3D9BB731DD2EBFC9E22E /* MomentTallyApp.swift */,
@@ -353,6 +355,7 @@
 				DEVELOPMENT_TEAM = 2GY54R95TD;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Moment Tally";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
@@ -395,6 +398,7 @@
 				DEVELOPMENT_TEAM = 2GY54R95TD;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Moment Tally";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;

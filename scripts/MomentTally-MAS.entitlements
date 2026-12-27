@@ -34,5 +34,15 @@
 	</array>
 	<key>com.apple.developer.icloud-container-environment</key>
 	<string>Production</string>
+	<!-- Push-driven sync (#243): a silent CloudKit notification reaches the
+	     app only when the signature claims an APNs environment. Unconditional
+	     and Production for the same reason as the container environment above
+	     — a store build is always signed against the Mac App Store profile,
+	     and that profile grants production. The direct variant derives this
+	     key from whatever profile it is handed (sign-app.sh); here a profile
+	     that does not grant it must fail the packaging loudly rather than
+	     ship a store build that quietly lost push. -->
+	<key>com.apple.developer.aps-environment</key>
+	<string>production</string>
 </dict>
 </plist>

@@ -18,9 +18,14 @@ import Foundation
 // a *driven* flow — fetch, derive work, send, all inside one syncNow —
 // with CloudSyncController's trigger machinery (periodic, debounced kick)
 // deciding when runs happen. Letting CKSyncEngine schedule its own syncs
-// would deliver events outside any run. The cost is no push-driven sync in
-// v1; the periodic cadence covers it, exactly as it does for the
-// self-hosted transport.
+// would deliver events outside any run.
+//
+// That stays true with push-driven sync (#243), which does not hand the
+// scheduling back: the engine's answer to a notification is to schedule a
+// sync, and scheduling is exactly what is off here. So the subscription is
+// ours (ensureSubscription, below) and the notification arrives at the app
+// delegates, which call syncNow like any other trigger. A push is one more
+// reason to run, never a second way to run.
 
 package final class CloudKitSyncAdapter: NSObject, CloudSyncEngineControl, CKSyncEngineDelegate,
                                          @unchecked Sendable {
@@ -38,20 +43,49 @@ package final class CloudKitSyncAdapter: NSObject, CloudSyncEngineControl, CKSyn
     package var batchLimit = 200
 
     private var engine: CKSyncEngine!
+    private let database: CKDatabase
 
     /// - Parameter state: the persisted `sync_server.ck_state`, decoded
     ///   back into the engine; nil starts from scratch (full re-fetch).
     package init(containerId: String = CloudKitSchema.containerId, state: Data?) {
+        database = CKContainer(identifier: containerId).privateCloudDatabase
         super.init()
         let serialization = state.flatMap {
             try? JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: $0)
         }
         var configuration = CKSyncEngine.Configuration(
-            database: CKContainer(identifier: containerId).privateCloudDatabase,
+            database: database,
             stateSerialization: serialization,
             delegate: self)
         configuration.automaticallySync = false
+        // The subscription behind push-driven sync (#243) is ours, saved by
+        // ensureSubscription() below; naming it here is what stops the
+        // engine from discovering or minting a second one.
+        configuration.subscriptionID = CloudKitSchema.subscriptionID
         engine = CKSyncEngine(configuration)
+    }
+
+    /// Save the private-database subscription, so the server sends a silent
+    /// notification when another device writes (#243).
+    ///
+    /// Idempotent by construction: saving a subscription whose id already
+    /// exists overwrites it with the same thing, so this runs once per
+    /// process start (from `AppModel.startCloudSync`) with no bookkeeping to
+    /// keep and no state to get wrong. Best-effort by design — a failure
+    /// here costs latency, never correctness, because the periodic cadence
+    /// and the kicks do not depend on it.
+    ///
+    /// `shouldSendContentAvailable` is the whole point: a silent push, with
+    /// no alert, badge or sound, which is also why the app needs no
+    /// notification authorization and shows the user no prompt.
+    package func ensureSubscription() async throws {
+        let subscription = CKDatabaseSubscription(
+            subscriptionID: CloudKitSchema.subscriptionID)
+        let info = CKSubscription.NotificationInfo()
+        info.shouldSendContentAvailable = true
+        subscription.notificationInfo = info
+        _ = try await database.modifySubscriptions(
+            saving: [subscription], deleting: [])
     }
 
     // MARK: CloudSyncEngineControl (transport → engine)

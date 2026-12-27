@@ -388,6 +388,37 @@ package final class AppModel {
         controller.attach(engine: adapter)
         controller.startPeriodicSync()
         cloudSync = controller
+        // Push-driven sync (#243). Both halves belong here rather than in
+        // either app delegate's launch hook: this is the one place both
+        // shells have already established that sync is on, the build is
+        // entitled, and this is not a demo. Both are best-effort — a
+        // failure costs latency, and the periodic cadence above is the
+        // floor that makes that safe.
+        CloudPush.register()
+        Task { [transport = controller.transport] in
+            do {
+                try await adapter.ensureSubscription()
+            } catch {
+                transport.onProblem("push subscription: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// Handle a silent CloudKit notification (#243): one sync run, now.
+    ///
+    /// Both app delegates funnel here — AppDelegate on the Mac,
+    /// IOSAppDelegate on iOS — because the decision is the same on both and
+    /// neither shell should know what a CKNotification is. A payload that
+    /// is not a change to our private database, or an app with sync off,
+    /// does no work.
+    ///
+    /// - Returns: whether the run changed local data, which iOS owes the
+    ///   system as a `UIBackgroundFetchResult`.
+    @discardableResult
+    package func handleRemoteNotification(_ userInfo: [AnyHashable: Any]) async -> Bool {
+        guard !isDemo, CloudPush.isOurDatabaseChange(userInfo),
+              let cloudSync else { return false }
+        return await cloudSync.syncNow()
     }
 
     // The store-reconciliation bridges.

@@ -25,5 +25,21 @@
 	<array>
 		<string>iCloud.com.streetfortress.MomentTally</string>
 	</array>
+	<!-- Push-driven sync (#243). iOS spells the key `aps-environment`, not
+	     the macOS `com.apple.developer.aps-environment` of the two files in
+	     scripts/. `development` is the only value to write here: Xcode's
+	     automatic signing matches it against the development profile for a
+	     simulator or device run, and the App Store export re-signs with the
+	     distribution profile and rewrites the value to `production` — the
+	     same per-build truth the container environment gets, by the same
+	     mechanism. BuildEntitlements.pushEnvironment reads back whichever
+	     value the running binary carries.
+
+	     This is why the app also declares UIBackgroundModes
+	     remote-notification (ios/project.yml): the entitlement lets the push
+	     arrive, the background mode lets it wake an app that is not in the
+	     foreground. -->
+	<key>aps-environment</key>
+	<string>development</string>
 </dict>
 </plist>

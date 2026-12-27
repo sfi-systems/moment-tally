@@ -72,6 +72,30 @@ if [[ -n "${MT_PROVISIONING_PROFILE:-}" ]]; then
             -c "Add :com.apple.developer.icloud-container-environment string $CK_ENV" \
             "$APP_ENTITLEMENTS"
     fi
+    # Push-driven sync (#243): the same treatment, for the same reason. A
+    # silent CloudKit notification only reaches the app when the signature
+    # claims an APNs environment, and the claim is restricted — the profile
+    # must grant it. Claim what the profile grants, and claim nothing when
+    # the profile grants nothing: a profile minted before the App ID gained
+    # the Push capability still signs, and the app's runtime gate
+    # (BuildEntitlements.pushAvailable) then leaves sync on the polled
+    # cadence instead of registering for notifications that cannot arrive.
+    #
+    # macOS spells the key com.apple.developer.aps-environment; iOS spells
+    # it aps-environment, and a profile can carry either name. Read both,
+    # claim the macOS name — that is what this binary is.
+    APS_ENV="$(/usr/libexec/PlistBuddy \
+        -c "Print :Entitlements:com.apple.developer.aps-environment" \
+        "$PROFILE_PLIST" 2>/dev/null || /usr/libexec/PlistBuddy \
+        -c "Print :Entitlements:aps-environment" "$PROFILE_PLIST" 2>/dev/null || true)"
+    if [[ -n "$APS_ENV" ]]; then
+        /usr/libexec/PlistBuddy \
+            -c "Add :com.apple.developer.aps-environment string $APS_ENV" \
+            "$APP_ENTITLEMENTS"
+    else
+        echo "note: profile grants no APNs environment — signing without" \
+             "push-driven sync (#243)" >&2
+    fi
 else
     echo "note: MT_PROVISIONING_PROFILE unset — signing without iCloud entitlements" >&2
     /usr/libexec/PlistBuddy -c "Delete :com.apple.developer.icloud-services" \

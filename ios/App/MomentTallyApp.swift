@@ -9,6 +9,11 @@ import SwiftUI
 /// SWIFT_PACKAGE_NAME. The Mac twin is Sources/MomentTally/App.swift.
 @main
 struct MomentTallyApp: App {
+    /// Push-driven iCloud sync (#243) needs a delegate: SwiftUI's `App`
+    /// has no hook for a silent remote notification. The class is the
+    /// package's (IOSAppSession.swift) — this is only the attachment.
+    @UIApplicationDelegateAdaptor(IOSAppDelegate.self) private var appDelegate
+
     init() {
         BrandFonts.register()
         // Before any scene: a Live Activity's Stop button can launch the

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The app's one key that INFOPLIST_KEY_ settings cannot express
+	     (#243), the twin of the widget's NSExtension file; Xcode merges
+	     the generated keys in. There is no INFOPLIST_KEY_UIBackgroundModes
+	     — the setting does not exist in Xcode 27, and a project.yml that
+	     spelled it produced a build with no key at all, silently.
+
+	     Push-driven iCloud sync needs it: a silent CloudKit notification
+	     (content-available, no alert) can only wake an app that is not in
+	     the foreground when the app declares the background mode. The
+	     entitlement beside it (MomentTally.entitlements, aps-environment)
+	     is what lets the push arrive at all; this is what lets it reach
+	     IOSAppDelegate rather than being dropped. Nothing else of ours
+	     runs in the background — the handler drives one sync and answers
+	     the system. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
+</dict>
+</plist>

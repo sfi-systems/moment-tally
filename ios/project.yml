@@ -137,6 +137,14 @@ targets:
         # The running timer as a Live Activity (#374). Updates come only
         # on start, stop and edit, so no frequent-updates key.
         INFOPLIST_KEY_NSSupportsLiveActivities: YES
+        # UIBackgroundModes remote-notification for push-driven sync
+        # (#243) lives in App/Info.plist, not here: there is no
+        # INFOPLIST_KEY_UIBackgroundModes setting in Xcode, and spelling
+        # one produces a build with no key and no warning. Same arrangement
+        # as the widget's NSExtension — a base plist with the one
+        # inexpressible key, and GENERATE_INFOPLIST_FILE merges the
+        # INFOPLIST_KEY_ settings below into it.
+        INFOPLIST_FILE: App/Info.plist
         # The app icon: one 1024px image in App/Assets.xcassets, rendered
         # from Resources/AppIcon-iOS.svg by `just ios-icon`; actool derives
         # the sized icons and CFBundleIconName from it. xcodegen sets this

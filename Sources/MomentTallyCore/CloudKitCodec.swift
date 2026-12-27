@@ -34,6 +34,19 @@ package enum CloudKitSchema {
     /// buys atomic batch saves, change tokens, and CKSyncEngine support.
     package static let zoneName = "MomentTally"
 
+    /// The private database's subscription — what makes the server send a
+    /// silent notification when another device writes (#243). Named and
+    /// owned by us rather than left to the engine's internal one: the
+    /// engine creates a subscription of its own only as a fallback ("if
+    /// the engine doesn't find a subscription"), and with
+    /// `automaticallySync = false` nothing in the documentation promises
+    /// when that fallback runs. An id we save ourselves and hand the
+    /// engine (`CKSyncEngine.Configuration.subscriptionID`) is the same
+    /// subscription either way, and it is visible under this name in the
+    /// CloudKit Console — which is the only way to tell "no push arrived"
+    /// apart from "no subscription exists" on a device.
+    package static let subscriptionID = "MomentTallyPrivateDB"
+
     #if canImport(CloudKit)
     package static var zoneID: CKRecordZone.ID {
         CKRecordZone.ID(zoneName: zoneName, ownerName: CKCurrentUserDefaultName)
