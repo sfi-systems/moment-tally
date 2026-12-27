@@ -333,12 +333,19 @@ package final class CloudKitTransport: CloudSyncEngineDelegate {
     /// conflict is just a fetch that arrived the hard way.
     private func merge(_ record: CKRecord) async throws -> Bool {
         let name = record.recordID.recordName
+        // The cached copy is the common ancestor of the two sides of this
+        // merge — the last server copy this device synced, which both
+        // edits diverged from. The span merge reads it (#418), so take it
+        // before the fetched copy replaces it.
+        let ancestor = try await store.cloudRecordArchive(recordName: name)
+            .flatMap(Self.unarchiveRecord)
         try await store.storeCloudRecordArchive(recordName: name, Self.archive(record))
         do {
             switch record.recordType {
             case CloudKitSchema.RecordType.span:
                 let outcome = try await store.applyCloudSpan(
-                    try CloudKitRecordCodec.span(from: record))
+                    try CloudKitRecordCodec.span(from: record),
+                    ancestorWasRunning: Self.isRunningSpan(ancestor))
                 noteLocalChange(outcome)
                 return outcome == .localWins
 
@@ -439,6 +446,16 @@ package final class CloudKitTransport: CloudSyncEngineDelegate {
 
     private static func unarchiveRecord(_ data: Data) -> CKRecord? {
         try? NSKeyedUnarchiver.unarchivedObject(ofClass: CKRecord.self, from: data)
+    }
+
+    /// Whether a cached span record describes a running span. No record,
+    /// or one this build cannot decode, reads as not running: without an
+    /// ancestor to compare against, the merge falls back to LWW.
+    private static func isRunningSpan(_ record: CKRecord?) -> Bool {
+        guard let record, let span = try? CloudKitRecordCodec.span(from: record) else {
+            return false
+        }
+        return span.end == nil
     }
 }
 #endif

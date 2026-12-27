@@ -74,6 +74,23 @@ private final class CloudDevice {
                            arguments: [date, uuid])
         }
     }
+
+    func end(ofSpan uuid: String) throws -> Date? {
+        try store.dbQueue.read { db in
+            try TimeSpanRow.filter(Column("uuid") == uuid).fetchOne(db)?.end
+        }
+    }
+
+    func labels(ofSpan uuid: String) throws -> [SpanLabel] {
+        try store.dbQueue.read { db in
+            guard let row = try TimeSpanRow.filter(Column("uuid") == uuid).fetchOne(db) else {
+                return []
+            }
+            return try SpanLabelRow.filter(Column("span_id") == row.id!)
+                .order(Column("rowid")).fetchAll(db)
+                .map { SpanLabel(key: $0.key, value: $0.value) }
+        }
+    }
 }
 
 @Suite @MainActor struct CloudKitTransportTests {
@@ -87,6 +104,10 @@ private final class CloudDevice {
     /// a device's own pushes echo back through the next fetch — an edit
     /// backdated below its row's original stamp would (correctly) lose to
     /// its own echo. Real clocks only move forward; staged ones must too.
+    private func recordID(_ name: String) -> CKRecord.ID {
+        CKRecord.ID(recordName: name, zoneID: CloudKitSchema.zoneID)
+    }
+
     private func soon(_ offsetSeconds: TimeInterval) -> Date {
         Date(timeIntervalSinceNow: offsetSeconds + 60)
     }
@@ -253,6 +274,254 @@ private final class CloudDevice {
 
         try await a.sync()
         #expect(try a.spans["b-edit"] != nil)
+        #expect(a.problems.isEmpty && b.problems.isEmpty)
+    }
+
+    // MARK: Two stops of one running span (#418)
+    //
+    // Seen in the beta: the Mac stopped a timer, the phone's Live Activity
+    // still showed it running, the user stopped it there too, and the
+    // phone's later stop time synced back over the Mac's. Record-level LWW
+    // is right for two edits; a second Stop on a span the device believed
+    // was running is not an edit, so the end merges as the earlier stop —
+    // in either sync order — while a real edit of a finished span's end
+    // keeps LWW.
+
+    @Test func laterStopOnAStaleDeviceYieldsToTheEarlierStop() async throws {
+        let container = FakeCloudContainer()
+        let a = try await seededDevice(container)
+        try await a.sync()
+        let b = try CloudDevice(container: container)
+        try await b.sync()
+        let uuid = try #require(try b.spans["running"]?.uuid)
+        let firstStop = date(1_700_000_600)
+        let secondStop = date(1_700_001_200)
+
+        // A stops and syncs; B, which has not fetched, stops later with a
+        // newer stamp — the write LWW would honour.
+        _ = try await a.store.stopTimeSpan(id: try spanRowId(a, uuid: uuid), end: firstStop)
+        try a.backdateSpan(uuid: uuid, to: soon(500))
+        try await a.sync()
+        _ = try await b.store.stopTimeSpan(id: try spanRowId(b, uuid: uuid), end: secondStop)
+        try b.backdateSpan(uuid: uuid, to: soon(900))
+
+        try await b.sync()
+        #expect(try b.end(ofSpan: uuid) == firstStop)
+        #expect(try b.dirtyRowCount == 0)
+        let server = try #require(container.record(named: uuid))
+        #expect(try CloudKitRecordCodec.span(from: server).end == firstStop)
+
+        try await a.sync()
+        #expect(try a.end(ofSpan: uuid) == firstStop)
+        #expect(a.problems.isEmpty && b.problems.isEmpty)
+    }
+
+    @Test func earlierStopThatSyncsLastStillWins() async throws {
+        let container = FakeCloudContainer()
+        let a = try await seededDevice(container)
+        try await a.sync()
+        let b = try CloudDevice(container: container)
+        try await b.sync()
+        let uuid = try #require(try b.spans["running"]?.uuid)
+        let firstStop = date(1_700_000_600)
+        let secondStop = date(1_700_001_200)
+
+        // The mirror case: B stops first but offline; A stops later on
+        // stale state and syncs first, so the server holds the later stop.
+        _ = try await b.store.stopTimeSpan(id: try spanRowId(b, uuid: uuid), end: firstStop)
+        try b.backdateSpan(uuid: uuid, to: soon(500))
+        _ = try await a.store.stopTimeSpan(id: try spanRowId(a, uuid: uuid), end: secondStop)
+        try a.backdateSpan(uuid: uuid, to: soon(900))
+        try await a.sync()
+
+        // B's merge keeps its own, earlier end and pushes it.
+        try await b.sync()
+        #expect(try b.end(ofSpan: uuid) == firstStop)
+        #expect(try b.dirtyRowCount == 0)
+        let server = try #require(container.record(named: uuid))
+        #expect(try CloudKitRecordCodec.span(from: server).end == firstStop)
+
+        try await a.sync()
+        #expect(try a.end(ofSpan: uuid) == firstStop)
+        #expect(a.problems.isEmpty && b.problems.isEmpty)
+    }
+
+    @Test func laterEditOfAFinishedSpansEndKeepsLWW() async throws {
+        let container = FakeCloudContainer()
+        let a = try await seededDevice(container)
+        try await a.sync()
+        let b = try CloudDevice(container: container)
+        try await b.sync()
+        let uuid = try #require(try b.spans["finished"]?.uuid)
+        let shorter = date(1_700_003_000)
+        let longer = date(1_700_004_000)
+
+        // Both devices synced the span finished. A edits its end earlier
+        // and syncs; B edits it later with a newer stamp. The earlier-end
+        // rule must not fire: this is two edits, and the newer one wins.
+        _ = try await a.store.updateTimeSpan(id: try spanRowId(a, uuid: uuid),
+                                             start: date(1_700_000_100), end: shorter,
+                                             labels: [], note: "finished")
+        try a.backdateSpan(uuid: uuid, to: soon(500))
+        try await a.sync()
+        _ = try await b.store.updateTimeSpan(id: try spanRowId(b, uuid: uuid),
+                                             start: date(1_700_000_100), end: longer,
+                                             labels: [], note: "finished")
+        try b.backdateSpan(uuid: uuid, to: soon(900))
+
+        try await b.sync()
+        #expect(try b.end(ofSpan: uuid) == longer)
+        let server = try #require(container.record(named: uuid))
+        #expect(try CloudKitRecordCodec.span(from: server).end == longer)
+
+        try await a.sync()
+        #expect(try a.end(ofSpan: uuid) == longer)
+        #expect(try a.dirtyRowCount == 0 && b.dirtyRowCount == 0)
+        #expect(a.problems.isEmpty && b.problems.isEmpty)
+    }
+
+    // The same two stops can meet as a save conflict instead of a fetch:
+    // the stale device's run found nothing to fetch, pushed its stop onto
+    // the running copy's change tag, and the server answered with the
+    // other stop. The conflict merges through the same rule, with the
+    // cached copy still the ancestor because the failed save never
+    // replaced it.
+
+    @Test func laterStopThatConflictsOnSaveYieldsToTheEarlierStop() async throws {
+        let container = FakeCloudContainer()
+        let a = try await seededDevice(container)
+        try await a.sync()
+        let b = try CloudDevice(container: container)
+        try await b.sync()
+        let uuid = try #require(try b.spans["running"]?.uuid)
+        let firstStop = date(1_700_000_600)
+        let secondStop = date(1_700_001_200)
+
+        _ = try await a.store.stopTimeSpan(id: try spanRowId(a, uuid: uuid), end: firstStop)
+        try a.backdateSpan(uuid: uuid, to: soon(500))
+        try await a.sync()
+        _ = try await b.store.stopTimeSpan(id: try spanRowId(b, uuid: uuid), end: secondStop)
+        try b.backdateSpan(uuid: uuid, to: soon(900))
+
+        // Send without a fetch first: the save carries the running copy's
+        // tag and conflicts with A's stop.
+        b.engine.add(pendingChanges: [.saveRecord(recordID(uuid))])
+        try await b.engine.sendChanges()
+        #expect(try b.end(ofSpan: uuid) == firstStop)
+        #expect(try b.dirtyRowCount == 0)
+        #expect(b.engine.pendingChanges.isEmpty)
+        let server = try #require(container.record(named: uuid))
+        #expect(try CloudKitRecordCodec.span(from: server).end == firstStop)
+
+        try await b.sync()
+        try await a.sync()
+        #expect(try a.end(ofSpan: uuid) == firstStop)
+        #expect(try b.end(ofSpan: uuid) == firstStop)
+        #expect(a.problems.isEmpty && b.problems.isEmpty)
+    }
+
+    @Test func earlierStopThatConflictsOnSaveStillWins() async throws {
+        let container = FakeCloudContainer()
+        let a = try await seededDevice(container)
+        try await a.sync()
+        let b = try CloudDevice(container: container)
+        try await b.sync()
+        let uuid = try #require(try b.spans["running"]?.uuid)
+        let firstStop = date(1_700_000_600)
+        let secondStop = date(1_700_001_200)
+
+        _ = try await b.store.stopTimeSpan(id: try spanRowId(b, uuid: uuid), end: firstStop)
+        try b.backdateSpan(uuid: uuid, to: soon(500))
+        _ = try await a.store.stopTimeSpan(id: try spanRowId(a, uuid: uuid), end: secondStop)
+        try a.backdateSpan(uuid: uuid, to: soon(900))
+        try await a.sync()
+
+        // B's save conflicts with A's later stop; the merge keeps B's
+        // earlier end and the retry within the same send lands it.
+        b.engine.add(pendingChanges: [.saveRecord(recordID(uuid))])
+        try await b.engine.sendChanges()
+        #expect(try b.end(ofSpan: uuid) == firstStop)
+        #expect(try b.dirtyRowCount == 0)
+        #expect(b.engine.pendingChanges.isEmpty)
+        let server = try #require(container.record(named: uuid))
+        #expect(try CloudKitRecordCodec.span(from: server).end == firstStop)
+
+        try await a.sync()
+        #expect(try a.end(ofSpan: uuid) == firstStop)
+        #expect(a.problems.isEmpty && b.problems.isEmpty)
+    }
+
+    // A stale device need not press Stop to lose the other device's stop:
+    // any newer write that leaves the span running — a label edit on the
+    // timer it still shows — would, under LWW, push end = nil back over
+    // the stop and resurrect the timer everywhere. The ancestor settles
+    // it the same way: this device never saw the span finished, so its
+    // running copy is not a reopen, and the stop stands. The edit keeps
+    // the other fields.
+
+    @Test func labelEditOnAStaleRunningSpanDoesNotResurrectTheStop() async throws {
+        let container = FakeCloudContainer()
+        let a = try await seededDevice(container)
+        try await a.sync()
+        let b = try CloudDevice(container: container)
+        try await b.sync()
+        let uuid = try #require(try b.spans["running"]?.uuid)
+        let stop = date(1_700_000_600)
+        let relabelled = [SpanLabel(key: "recipe", value: "rye")]
+
+        _ = try await a.store.stopTimeSpan(id: try spanRowId(a, uuid: uuid), end: stop)
+        try a.backdateSpan(uuid: uuid, to: soon(500))
+        try await a.sync()
+        _ = try await b.store.updateTimeSpan(id: try spanRowId(b, uuid: uuid),
+                                             start: date(1_700_000_000), end: nil,
+                                             labels: relabelled, note: "running")
+        try b.backdateSpan(uuid: uuid, to: soon(900))
+
+        try await b.sync()
+        #expect(try b.end(ofSpan: uuid) == stop)
+        #expect(try b.labels(ofSpan: uuid) == relabelled)
+        #expect(try b.dirtyRowCount == 0)
+        let server = try #require(container.record(named: uuid))
+        let serverSpan = try CloudKitRecordCodec.span(from: server)
+        #expect(serverSpan.end == stop && serverSpan.labels == relabelled)
+
+        try await a.sync()
+        #expect(try a.end(ofSpan: uuid) == stop)
+        #expect(try a.labels(ofSpan: uuid) == relabelled)
+        #expect(a.problems.isEmpty && b.problems.isEmpty)
+    }
+
+    @Test func stopThatMeetsANewerRunningEditOnTheServerKeepsItsEnd() async throws {
+        let container = FakeCloudContainer()
+        let a = try await seededDevice(container)
+        try await a.sync()
+        let b = try CloudDevice(container: container)
+        try await b.sync()
+        let uuid = try #require(try b.spans["running"]?.uuid)
+        let stop = date(1_700_000_600)
+        let relabelled = [SpanLabel(key: "recipe", value: "rye")]
+
+        // The mirror: B stops first, offline. A relabels the timer it
+        // still shows, with a newer stamp, and syncs first. B's stop then
+        // meets a running copy on the server.
+        _ = try await b.store.stopTimeSpan(id: try spanRowId(b, uuid: uuid), end: stop)
+        try b.backdateSpan(uuid: uuid, to: soon(500))
+        _ = try await a.store.updateTimeSpan(id: try spanRowId(a, uuid: uuid),
+                                             start: date(1_700_000_000), end: nil,
+                                             labels: relabelled, note: "running")
+        try a.backdateSpan(uuid: uuid, to: soon(900))
+        try await a.sync()
+
+        try await b.sync()
+        #expect(try b.end(ofSpan: uuid) == stop)
+        #expect(try b.labels(ofSpan: uuid) == relabelled)
+        #expect(try b.dirtyRowCount == 0)
+        let server = try #require(container.record(named: uuid))
+        #expect(try CloudKitRecordCodec.span(from: server).end == stop)
+
+        try await a.sync()
+        #expect(try a.end(ofSpan: uuid) == stop)
+        #expect(try a.labels(ofSpan: uuid) == relabelled)
         #expect(a.problems.isEmpty && b.problems.isEmpty)
     }
 

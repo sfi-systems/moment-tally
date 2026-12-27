@@ -391,21 +391,84 @@ package extension LocalBackend {
     /// UUID: no sync_map, the record name *is* the row identity. Same LWW
     /// rule — the server copy applies unless the local row is dirty with a
     /// strictly newer edit; ties go to the incumbent server copy.
-    func applyCloudSpan(_ remote: CloudSpan) async throws -> RemoteApplyOutcome {
+    ///
+    /// One field steps outside LWW (#418). `ancestorWasRunning` says
+    /// whether the server copy this device last synced — the record cache,
+    /// read before the fetched copy replaces it — had no end. A device
+    /// whose ancestor was running never saw the span finished, so nothing
+    /// it wrote to the span was an edit of a finished span: a second Stop
+    /// was a stop of a timer it still believed was running, and a label
+    /// edit left the span running because it knew no better. Honouring
+    /// either over the other device's stop would invent elapsed time, or
+    /// resurrect the timer. So while the ancestor was running, the end
+    /// merges as the earlier of the ends the two sides hold — a stop beats
+    /// no stop, and the earlier of two stops wins — in whichever order the
+    /// devices sync; the other fields keep LWW. A span the ancestor already
+    /// saw finished has a deliberately edited end (a reopen clears one),
+    /// and LWW stands.
+    func applyCloudSpan(_ remote: CloudSpan,
+                        ancestorWasRunning: Bool) async throws -> RemoteApplyOutcome {
         try await dbQueue.write { db in
             if var row = try TimeSpanRow.filter(Column("uuid") == remote.uuid).fetchOne(db) {
-                if row.dirty, (row.modifiedAt ?? .distantPast) > remote.modifiedAt {
+                let spanId = row.id!
+                func currentLabels() throws -> [SpanLabel] {
+                    try SpanLabelRow
+                        .filter(Column("span_id") == spanId)
+                        .order(Column("rowid"))
+                        .fetchAll(db)
+                        .map { SpanLabel(key: $0.key, value: $0.value) }
+                }
+                func matchesRemote(_ row: TimeSpanRow) throws -> Bool {
+                    try row.start == remote.start && row.end == remote.end
+                        && row.note == remote.note && currentLabels() == remote.labels
+                }
+                let localIsNewer = row.dirty
+                    && (row.modifiedAt ?? .distantPast) > remote.modifiedAt
+
+                if row.dirty, ancestorWasRunning, row.end != remote.end,
+                   let earlierEnd = [row.end, remote.end].compactMap({ $0 }).min() {
+                    if localIsNewer {
+                        if earlierEnd == row.end {
+                            return .localWins
+                        }
+                        // The local stop came later, or the local copy is
+                        // still running: take the remote's end, keep the
+                        // local copy of everything else. If that is the
+                        // server copy exactly, nothing is owed.
+                        row.end = earlierEnd
+                        if try matchesRemote(row) {
+                            row.dirty = false
+                            try row.update(db)
+                            return .updated
+                        }
+                        try row.update(db)
+                        return .localWins
+                    }
+                    if earlierEnd == row.end {
+                        // The remote edit is newer and wins the other
+                        // fields, but its stop came later or it has none:
+                        // the merged row keeps the local end, stamped no
+                        // older than the copy it supersedes, and pushes.
+                        row.start = remote.start
+                        row.note = remote.note
+                        row.modifiedAt = remote.modifiedAt
+                        row.dirty = true
+                        try row.update(db)
+                        try SpanLabelRow.filter(Column("span_id") == spanId).deleteAll(db)
+                        try Self.insert(labels: remote.labels, spanId: spanId, db)
+                        return .localWins
+                    }
+                    // The remote end is the earlier one, or the only one,
+                    // and the remote edit is newer: the server copy applies
+                    // as usual.
+                }
+
+                if localIsNewer {
                     return .localWins
                 }
                 if !row.dirty {
                     // Usually our own push echoing back through the fetch.
-                    let currentLabels = try SpanLabelRow
-                        .filter(Column("span_id") == row.id!)
-                        .order(Column("rowid"))
-                        .fetchAll(db)
-                        .map { SpanLabel(key: $0.key, value: $0.value) }
-                    if row.start == remote.start && row.end == remote.end
-                        && row.note == remote.note && currentLabels == remote.labels {
+                    if try matchesRemote(row) {
                         return .noop
                     }
                 }
@@ -414,8 +477,8 @@ package extension LocalBackend {
                 row.note = remote.note
                 row.dirty = false
                 try row.update(db)
-                try SpanLabelRow.filter(Column("span_id") == row.id!).deleteAll(db)
-                try Self.insert(labels: remote.labels, spanId: row.id!, db)
+                try SpanLabelRow.filter(Column("span_id") == spanId).deleteAll(db)
+                try Self.insert(labels: remote.labels, spanId: spanId, db)
                 return .updated
             }
             if let tombstone = try SyncTombstoneRow
