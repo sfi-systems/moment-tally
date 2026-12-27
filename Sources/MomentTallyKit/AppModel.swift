@@ -388,20 +388,17 @@ package final class AppModel {
         controller.attach(engine: adapter)
         controller.startPeriodicSync()
         cloudSync = controller
-        // Push-driven sync (#243). Both halves belong here rather than in
-        // either app delegate's launch hook: this is the one place both
-        // shells have already established that sync is on, the build is
-        // entitled, and this is not a demo. Both are best-effort — a
-        // failure costs latency, and the periodic cadence above is the
-        // floor that makes that safe.
+        // Push-driven sync (#243): ask the system for an APNs registration.
+        // Here rather than in either app delegate's launch hook because
+        // this is the one place both shells have already established that
+        // sync is on, the build is entitled, and this is not a demo.
+        //
+        // The subscription half used to sit beside it, as a detached task.
+        // It now belongs to the transport, which ensures it at the top of a
+        // run and retries on the next one — #416 shipped the detached
+        // version, nothing awaited or observed it, and the result was no
+        // subscription at all and sync stuck on its 60 s floor.
         CloudPush.register()
-        Task { [transport = controller.transport] in
-            do {
-                try await adapter.ensureSubscription()
-            } catch {
-                transport.onProblem("push subscription: \(error.localizedDescription)")
-            }
-        }
     }
 
     /// Handle a silent CloudKit notification (#243): one sync run, now.

@@ -48,6 +48,16 @@ public final class IOSAppDelegate: NSObject, UIApplicationDelegate {
         await IOSAppSession.model.handleRemoteNotification(userInfo) ? .newData : .noData
     }
 
+    /// The token arrived, so this build can receive silent pushes. Logged
+    /// because its absence is otherwise indistinguishable from never having
+    /// asked (#243 follow-up).
+    public func application(
+        _ application: UIApplication,
+        didRegisterForRemoteNotificationsWithDeviceToken token: Data
+    ) {
+        CloudPush.noteRegistered(tokenBytes: token.count)
+    }
+
     /// No APNs token, so no silent pushes. Sync keeps working on its
     /// periodic cadence, the launch kick and the foreground-return kick
     /// (#317) — the floor pushes only sit on top of — so this is a log
@@ -56,7 +66,7 @@ public final class IOSAppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didFailToRegisterForRemoteNotificationsWithError error: Error
     ) {
-        NSLog("CloudKit push: registration failed: %@", error.localizedDescription)
+        CloudPush.log.error("registration failed: \(error.localizedDescription, privacy: .public)")
     }
 }
 #endif

@@ -3,6 +3,7 @@
 import CloudKit
 import Foundation
 import MomentTallyCore
+import OSLog
 
 #if os(macOS)
 import AppKit
@@ -47,12 +48,38 @@ package enum CloudPush {
     /// authorization, which silent pushes do not use.
     @MainActor
     package static func register() {
-        guard BuildEntitlements.pushAvailable else { return }
+        let environment = BuildEntitlements.pushEnvironment ?? "none"
+        guard BuildEntitlements.pushAvailable else {
+            log.log("not registering: cloudKit \(BuildEntitlements.cloudKitAvailable, privacy: .public), aps environment \(environment, privacy: .public)")
+            return
+        }
+        log.log("registering for remote notifications, aps environment \(environment, privacy: .public)")
         #if os(macOS)
         NSApplication.shared.registerForRemoteNotifications()
         #else
         UIApplication.shared.registerForRemoteNotifications()
         #endif
+    }
+
+    /// The shared log for everything push-driven, on both platforms and in
+    /// the adapter that saves the subscription. One category, at default
+    /// level so `log show` keeps it, because #416 shipped a feature whose
+    /// every step was invisible: nothing logged the registration, nothing
+    /// logged the subscription, nothing logged an arriving push, and the
+    /// only symptom of total failure was a latency figure that looked
+    /// plausible. Reading all of it back is now one predicate:
+    ///
+    ///     log show --last 15m --predicate
+    ///       'subsystem == "com.streetfortress.MomentTally"'
+    package static let log = Logger(subsystem: "com.streetfortress.MomentTally",
+                                    category: "CloudPush")
+
+    /// Both shells call this when the system hands over a device token, so
+    /// "registered" is distinguishable from "never asked". The token itself
+    /// is never logged — we send no pushes, so it is of no use to us and
+    /// none in a log.
+    package static func noteRegistered(tokenBytes: Int) {
+        log.log("registered for remote notifications (token \(tokenBytes, privacy: .public) bytes)")
     }
 
     /// Whether a notification payload is CloudKit telling us our own
@@ -77,8 +104,15 @@ package enum CloudPush {
     /// single-flights.
     package static func isOurDatabaseChange(_ userInfo: [AnyHashable: Any]) -> Bool {
         guard let notification = CKNotification(fromRemoteNotificationDictionary: userInfo)
-        else { return false }
-        return notification.containerIdentifier == CloudKitSchema.containerId
+        else {
+            log.log("push ignored: not a CloudKit payload")
+            return false
+        }
+        let container = notification.containerIdentifier ?? "none"
+        let subscription = notification.subscriptionID ?? "none"
+        let ours = container == CloudKitSchema.containerId
+        log.log("push for \(container, privacy: .public) via \(subscription, privacy: .public): \(ours ? "syncing" : "ignored", privacy: .public)")
+        return ours
     }
 }
 #endif

@@ -3,6 +3,7 @@
 #if canImport(CloudKit)
 import CloudKit
 import Foundation
+import OSLog
 
 // MARK: - The real-CKSyncEngine adapter (#121)
 //
@@ -68,12 +69,12 @@ package final class CloudKitSyncAdapter: NSObject, CloudSyncEngineControl, CKSyn
     /// Save the private-database subscription, so the server sends a silent
     /// notification when another device writes (#243).
     ///
-    /// Idempotent by construction: saving a subscription whose id already
-    /// exists overwrites it with the same thing, so this runs once per
-    /// process start (from `AppModel.startCloudSync`) with no bookkeeping to
-    /// keep and no state to get wrong. Best-effort by design — a failure
-    /// here costs latency, never correctness, because the periodic cadence
-    /// and the kicks do not depend on it.
+    /// The transport calls this at the top of a run until it succeeds once
+    /// (CloudKitTransport.ensurePushSubscription), which is the correction
+    /// to #416: there it was a detached task nobody awaited, and when it
+    /// produced nothing the only symptom was that sync stayed on its 60 s
+    /// floor. Idempotent — saving a subscription whose id already exists
+    /// replaces it with the same thing.
     ///
     /// `shouldSendContentAvailable` is the whole point: a silent push, with
     /// no alert, badge or sound, which is also why the app needs no
@@ -86,7 +87,15 @@ package final class CloudKitSyncAdapter: NSObject, CloudSyncEngineControl, CKSyn
         subscription.notificationInfo = info
         _ = try await database.modifySubscriptions(
             saving: [subscription], deleting: [])
+        // Deliberately at default level, so `log show` keeps it: this line
+        // is the difference between "the subscription exists" and "nobody
+        // ever made one", which #416 could only answer by decoding the
+        // engine's state out of the store.
+        Self.log.log("database subscription saved: \(CloudKitSchema.subscriptionID, privacy: .public)")
     }
+
+    private static let log = Logger(subsystem: "com.streetfortress.MomentTally",
+                                    category: "CloudPush")
 
     // MARK: CloudSyncEngineControl (transport → engine)
 

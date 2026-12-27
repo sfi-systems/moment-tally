@@ -175,6 +175,16 @@ final class FakeCloudEngine: CloudSyncEngineControl {
         pendingZoneSave = true
     }
 
+    /// Subscription ids the app has saved, in order — the fake server's
+    /// whole model of #243's subscription. A test asserts that a run saves
+    /// one, that an offline run does not, and that a later run retries.
+    private(set) var savedSubscriptions: [String] = []
+
+    func ensureSubscription() async throws {
+        guard !container.offline else { throw FakeCloudContainer.Offline() }
+        savedSubscriptions.append(CloudKitSchema.subscriptionID)
+    }
+
     func fetchChanges() async throws {
         guard !container.offline else { throw FakeCloudContainer.Offline() }
         if let reason = container.zoneDeletion(since: token) {

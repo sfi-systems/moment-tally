@@ -133,12 +133,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in await model?.handleRemoteNotification(userInfo) }
     }
 
+    /// The token arrived, so this binary can receive silent pushes. Logged
+    /// because its absence is otherwise indistinguishable from never having
+    /// asked (#243 follow-up).
+    func application(_ application: NSApplication,
+                     didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
+        CloudPush.noteRegistered(tokenBytes: token.count)
+    }
+
     /// The registration failed — no APNs token, so no silent pushes. Sync
     /// keeps working on its periodic cadence and its kicks, which is why
     /// this is a log line and not an error surfaced to the user.
     func application(_ application: NSApplication,
                      didFailToRegisterForRemoteNotificationsWithError error: Error) {
-        NSLog("CloudKit push: registration failed: %@", error.localizedDescription)
+        CloudPush.log.error("registration failed: \(error.localizedDescription, privacy: .public)")
     }
 
     /// A Dock-tile click with no window up opens the launcher, rather than

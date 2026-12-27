@@ -108,6 +108,53 @@ private final class CloudDevice {
         return device
     }
 
+    // MARK: The push subscription (#243)
+    //
+    // The regression these exist for: #416 saved the subscription from a
+    // detached task that nothing awaited, retried or observed. It produced
+    // no subscription at all, every device stayed on the 60 s polled floor,
+    // and the only way to see it was to decode CKSyncEngine's serialized
+    // state out of the store. The save is part of a run now, so the fake
+    // server can be asked whether it happened.
+
+    @Test func firstSyncSavesThePushSubscription() async throws {
+        let container = FakeCloudContainer()
+        let a = try await seededDevice(container)
+        try await a.sync()
+
+        #expect(a.engine.savedSubscriptions == [CloudKitSchema.subscriptionID])
+        #expect(a.problems.isEmpty)
+    }
+
+    /// Once is enough: the save is idempotent, but a run that re-saved it
+    /// every time would spend a request per minute, forever.
+    @Test func laterSyncsDoNotResaveTheSubscription() async throws {
+        let container = FakeCloudContainer()
+        let a = try await seededDevice(container)
+        try await a.sync()
+        try await a.sync()
+        try await a.sync()
+
+        #expect(a.engine.savedSubscriptions.count == 1)
+    }
+
+    /// A failed save must not fail the run, and must not be forgotten: the
+    /// next run is the retry. Offline is the stand-in for any transport
+    /// failure — the case #416 had no answer for.
+    @Test func aFailedSubscriptionSaveRetriesOnTheNextSync() async throws {
+        let container = FakeCloudContainer()
+        let a = try await seededDevice(container)
+
+        container.offline = true
+        await #expect(throws: (any Error).self) { try await a.sync() }
+        #expect(a.engine.savedSubscriptions.isEmpty)
+        #expect(a.problems.contains { $0.contains("push subscription") })
+
+        container.offline = false
+        try await a.sync()
+        #expect(a.engine.savedSubscriptions == [CloudKitSchema.subscriptionID])
+    }
+
     // MARK: Upload & convergence
 
     @Test func firstSyncUploadsEverythingAndSettles() async throws {

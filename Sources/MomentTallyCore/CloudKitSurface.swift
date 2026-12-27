@@ -167,6 +167,23 @@ package protocol CloudSyncEngineControl: AnyObject {
     /// any zoneNotFound/zoneDeleted" needs no am-I-sure bookkeeping.
     func addPendingZoneSave()
 
+    /// Make sure the database subscription behind push-driven sync exists
+    /// (#243), so the server sends a silent notification when another
+    /// device writes.
+    ///
+    /// On the surface rather than inside the adapter because the first
+    /// attempt at this (#416) was a detached best-effort task that nothing
+    /// awaited, retried or observed — and it silently never produced a
+    /// subscription, which left every device on the 60 s polled floor and
+    /// took a read of the engine's serialized state to find. Here the
+    /// transport drives it as part of a run, the fake plays it like any
+    /// other server call, and a test can assert the retry.
+    ///
+    /// Idempotent: saving a subscription that already exists replaces it
+    /// with the same thing. Throws only on transport failure, like the two
+    /// calls below.
+    func ensureSubscription() async throws
+
     /// Ask the server for deltas now. Throws only on transport failure
     /// (offline, account unavailable); everything the fetch learned arrives
     /// as events *before* the call returns.

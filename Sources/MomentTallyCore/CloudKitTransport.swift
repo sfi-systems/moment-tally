@@ -54,6 +54,12 @@ package final class CloudKitTransport: CloudSyncEngineDelegate {
     private var deferredChanges: [CloudPendingChange] = []
     private var zoneSaveNeeded = false
 
+    /// Whether this process has saved the push subscription (#243). Per
+    /// process, not persisted: the save is cheap and idempotent, and a flag
+    /// in the store would be one more thing that can claim "done" while the
+    /// server disagrees — which is exactly how #416 went wrong.
+    private var subscriptionEnsured = false
+
     /// Whether the current run changed local data, for the caller's
     /// UI-reload decision.
     private(set) var localChanged = false
@@ -71,11 +77,30 @@ package final class CloudKitTransport: CloudSyncEngineDelegate {
     package func syncNow() async throws -> Bool {
         guard let engine else { return false }
         localChanged = false
+        await ensurePushSubscription(engine)
         try await engine.fetchChanges()
         try await enqueueLocalWork(engine)
         try await engine.sendChanges()
         try await store.recordSyncCompleted(at: Date())
         return localChanged
+    }
+
+    /// The database subscription push-driven sync needs (#243), ensured
+    /// once per process at the top of a run.
+    ///
+    /// Not fatal to the run, and not retried inside it: a failure means the
+    /// server has nobody to notify, which costs latency only — the periodic
+    /// cadence and the kicks are the floor, and they do not depend on this.
+    /// So a failure is logged and the next run tries again, which is the
+    /// retry. Once it succeeds the flag stops the extra call.
+    private func ensurePushSubscription(_ engine: any CloudSyncEngineControl) async {
+        guard !subscriptionEnsured else { return }
+        do {
+            try await engine.ensureSubscription()
+            subscriptionEnsured = true
+        } catch {
+            onProblem("push subscription: \(error.localizedDescription)")
+        }
     }
 
     private func enqueueLocalWork(_ engine: any CloudSyncEngineControl) async throws {
