@@ -41,10 +41,11 @@ shots:
     scene: |
       Popover open under the menu-bar status item, idle (no timer running).
       Quick-start rows for the first five seeded tallies (Client Rebrand,
-      Wedding Shoot, Cooking, Workout, Reading — the default five-row cap
-      keeps the rest of the fifteen-card cast to the Launcher; the first
-      two rows show their baked-in mark chips) plus the Tallies / Log /
-      Calendar / History / Settings… rows below.
+      Menu Shoot, Studio Site, Side Project, Cooking — the default
+      five-row cap keeps the rest of the fifteen-card cast to the
+      Launcher; the first four rows show their baked-in mark chips, and
+      the two repo rows carry the value-less issue: to type in) plus the
+      Tallies / Log / Calendar / History / Settings… rows below.
     outputs:
       - { to: appstore, path: captures/appstore/popover.png, format: png }
       - { to: appstore, path: captures/appstore/popover-light.png, format: png, theme: light }
@@ -54,10 +55,11 @@ shots:
     surface: menu-bar popover
     scene: |
       ~20s. Start with the demo's running timer active. Click the status
-      item to open the popover; rest the pointer on the Wedding Shoot
-      quick-start row so its quick-mark chips expand (the type:/meeting:
-      chip rows). Then start a timer using Wedding Shoot's "consult" quick
-      mark, and stop the active "wedding-shoot editing" timer.
+      item to open the popover; rest the pointer on the Side Project
+      quick-start row so its quick-mark chips expand (the planning /
+      review / debugging trio over the repo: and issue: chips). Then
+      start a timer using Side Project's "planning" quick mark, and stop
+      the active "rebrand design" timer.
       Record over a plain desktop (hide other windows, set a solid dark wallpaper) — the
       wallpaper shows through around the popover, and a detailed one
       balloons the README GIF roughly 8x.
@@ -80,14 +82,14 @@ shots:
     surface: window / Launcher tab
     scene: |
       Launcher tab of the Moment Tally window: the quick-start grid of all
-      fifteen seeded tallies — the full persona cast (#27), engagement
-      cards (Client Rebrand, Wedding Shoot, Menu Shoot) among the life
-      cards (Cooking, Workout, Reading, Open Source, Side Project,
-      Studying, Music Practice, Language, Job Hunt, Gardening, Streaming,
-      Volunteering), each with its own icon and persona color, plus the
+      fifteen seeded tallies (#422) — client cards (Client Rebrand, Menu
+      Shoot) and repo cards (Studio Site, Side Project) among the life
+      cards (Cooking, Wellness, Reading, Writing, Administration,
+      Language, Music Practice, Studying, Gardening, Streaming,
+      Volunteering), each with its own icon and card color, plus the
       dashed New Tally card. No timer running: a running tally dims its
-      card, and the seed launches with the wedding-shoot timer active —
-      stop timers first.
+      card behind a 35% scrim, and the seed launches with the Client
+      Rebrand timer active — stop timers first.
     outputs:
       - { to: appstore, path: captures/appstore/launcher.png, format: png }
       - { to: appstore, path: captures/appstore/launcher-light.png, format: png, theme: light }
@@ -97,9 +99,9 @@ shots:
     surface: window / Launcher tab
     scene: |
       ~15s. Mouse over the hobby cards in turn — Cooking, Reading, then
-      Workout — letting each card's quick-mark chips show; finish by
-      clicking Workout's `+bike` chip so an `activity: bike` timer starts
-      and the Workout card lights up as running.
+      Wellness — letting each card's quick-mark chips show; finish by
+      clicking Wellness's `+bike` chip so an `activity: bike` timer starts
+      and the Wellness card lights up as running.
     outputs:
       - { to: website, path: static/screenshots/launcher.mp4, format: mp4, width: 1400 }
 

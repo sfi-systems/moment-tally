@@ -89,13 +89,13 @@ import Testing
         // C×5 and D×5 at 8 = 182) + 8 weekend days alternating W1/W2
         // (4×5 + 4×7 = 48) + today (6).
         #expect(spans.count == 236)
-        // The full persona cast (#27): all fourteen website persona tiles
-        // as one plausible life, plus the restored Menu Shoot engagement —
-        // #189's five-card cull is superseded.
+        // One coherent cast (#422): a freelance designer who also ships
+        // software — two clients, two repositories, and a life. Fifteen
+        // cards, so the grid still photographs full.
         #expect(DemoSeed.tagSets.count == 15)
         #expect(Set(DemoSeed.tagSets.compactMap(\.symbolName)).count == 15)  // distinct symbols
-        #expect(DemoSeed.labelDefinitions.count == 17)
-        #expect(DemoSeed.valueColors.count == 48)
+        #expect(DemoSeed.labelDefinitions.count == 18)
+        #expect(DemoSeed.valueColors.count == 41)
         // Notes on many spans, so Log and Calendar popovers have texture.
         #expect(spans.filter { !$0.note.isEmpty }.count >= 10)
     }
@@ -173,10 +173,11 @@ import Testing
         let type = DemoSeed.quickLabels(forSetNamed: "Client Rebrand")!
         #expect(type.map(\.value) == ["design", "revisions", "invoicing"])
         #expect(type.allSatisfy { $0.key == "type" })
-        #expect(DemoSeed.quickLabels(forSetNamed: "Wedding Shoot")!.count == 6)
+        #expect(DemoSeed.quickLabels(forSetNamed: "Menu Shoot")!.count == 6)
         // The leisure sets are quick-labels-only: chips with no presets, and
         // a colorHex so their launcher cards aren't accent-grey.
-        for name in ["Cooking", "Workout", "Reading", "Gardening", "Streaming"] {
+        for name in ["Cooking", "Wellness", "Reading", "Gardening",
+                     "Streaming", "Administration"] {
             let set = DemoSeed.tagSets.first { $0.name == name }!
             #expect(set.tags.isEmpty)
             #expect(set.colorHex != nil)
@@ -197,14 +198,19 @@ import Testing
     }
 
     @Test func valuelessLabelsSeedTheFillInPerStartStory() {
-        // The fill-in-per-start story (#149/#162) rides on two cards —
-        // Client Rebrand's value-less `deliverable:` and Job Hunt's bare
-        // `company:` — quick-starting either opens the editor with the
-        // empty value focused.
+        // The fill-in-per-start story (#149/#162) rides on four cards now:
+        // Client Rebrand's value-less `deliverable:`, Writing's `post:`,
+        // and the two repo sets' `issue:` — quick-starting any of them
+        // opens the editor with the empty value focused.
         let rebrand = DemoSeed.tagSets.first { $0.name == "Client Rebrand" }!.tags
         #expect(rebrand.contains { $0.key == "deliverable" && $0.value.isEmpty })
-        let jobHunt = DemoSeed.tagSets.first { $0.name == "Job Hunt" }!.tags
-        #expect(jobHunt.contains { $0.key == "company" && $0.value.isEmpty })
+        let writing = DemoSeed.tagSets.first { $0.name == "Writing" }!.tags
+        #expect(writing.contains { $0.key == "post" && $0.value.isEmpty })
+        for name in ["Studio Site", "Side Project"] {
+            let set = DemoSeed.tagSets.first { $0.name == name }!
+            #expect(set.tags.contains { $0.key == "repo" && !$0.value.isEmpty })
+            #expect(set.tags.contains { $0.key == "issue" && $0.value.isEmpty })
+        }
     }
 
     @Test func everyDefinedKeyAppearsInTheSeededMonth() {
@@ -222,8 +228,13 @@ import Testing
     @Test func valueColorsDifferentiateTheProjects() {
         let colors = DemoSeed.valueColors
         let menu = colors[ValueColorKey.join("project", "menu-shoot")]
-        let wedding = colors[ValueColorKey.join("project", "wedding-shoot")]
-        #expect(menu != nil && wedding != nil && menu != wedding)
+        let rebrand = colors[ValueColorKey.join("project", "rebrand")]
+        #expect(menu != nil && rebrand != nil && menu != rebrand)
+        // Both repositories carry an override, or a History donut grouped
+        // by `repo:` comes out one flat orange (#422).
+        let app = colors[ValueColorKey.join("repo", "oss/moment-tally")]
+        let studio = colors[ValueColorKey.join("repo", "studio/site")]
+        #expect(app != nil && studio != nil && app != studio)
         // The drifted spelling matches the canonical one, so the mistake
         // reads in Mark Review rather than on every pill.
         #expect(colors[ValueColorKey.join("proj", "menu-shoot")] == menu)

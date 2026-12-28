@@ -119,72 +119,62 @@ package enum DemoSeed {
 
     static let tagSets: [TagSet] = [
         // The multi-client pattern: `project:` + `client:` presets, with a
-        // value-less `deliverable:` to fill in per start. Their quick
-        // labels below carry the `type:`/`meeting:` axes History's combined
-        // view groups by. `project:` leads so each launcher card borrows its
-        // *project's* color — client-first would paint each engagement in
-        // its client's hue instead of its own.
+        // value-less `deliverable:` to fill in per start. `colorHex` sets
+        // the card apart from its first mark here (#422): the chips keep the
+        // project's pink, the card wears the cast's blue.
         TagSet(name: "Client Rebrand",
                tags: [TagRow(key: "project", value: "rebrand"),
                       TagRow(key: "client", value: "acme"),
                       TagRow(key: "deliverable", value: "")],
-               symbolName: "paintbrush.pointed"),
-        TagSet(name: "Wedding Shoot",
-               tags: [TagRow(key: "project", value: "wedding-shoot"),
-                      TagRow(key: "client", value: "hartleys"),
-                      ],
-               symbolName: "camera"),
-        // Quick-marks-only sets: no presets, so the card color comes from
-        // `colorHex` (matched to the key's definition color below).
-        TagSet(name: "Cooking", symbolName: "frying.pan", colorHex: "#ee6b2a"),
-        TagSet(name: "Workout", symbolName: "figure.run", colorHex: "#34c759"),
-        TagSet(name: "Reading", symbolName: "book", colorHex: "#26a69a"),
-        // — Everything below joins the cast after the first five, so the
-        // popover's default five-row Quick start cap keeps showing exactly
-        // the rows the existing captures frame. —
-        // The third engagement, back from #189's shelf (its spans never
-        // left history, and still carry the `proj:` drift).
+               symbolName: "paintbrush.pointed", colorHex: "#58a2ff"),
+        // No override: this card borrows `project: menu-shoot`'s taxi
+        // yellow, so the derivation rule stays visible on the grid.
         TagSet(name: "Menu Shoot",
                tags: [TagRow(key: "project", value: "menu-shoot"),
                       TagRow(key: "client", value: "violet-cafe")],
                symbolName: "fork.knife"),
-        // Single-mark preset sets: the card borrows the mark's color, and
-        // the quick labels below hone each start. Two `repo:` sets on
-        // purpose — the same key spread across sets, like `project:` above.
-        TagSet(name: "Open Source",
-               tags: [TagRow(key: "repo", value: "primetime")],
-               symbolName: "chevron.left.forwardslash.chevron.right"),
+        // The repo pattern, two sets deep (#422): a `repo:` preset and a
+        // value-less `issue:` typed in per start, both honed by the same
+        // `type:` trio. Side Project borrows the `repo:` key's amber;
+        // Studio Site overrides, so two repos read apart on one grid.
+        TagSet(name: "Studio Site",
+               tags: [TagRow(key: "repo", value: "studio/site"),
+                      TagRow(key: "issue", value: "")],
+               symbolName: "macwindow", colorHex: "#2b7fb8"),
         TagSet(name: "Side Project",
-               tags: [TagRow(key: "repo", value: "side/app")],
-               symbolName: "hammer"),
-        TagSet(name: "Studying",
-               tags: [TagRow(key: "course", value: "linear-algebra")],
-               symbolName: "graduationcap"),
-        // The card wears a deeper shade than the `instrument` key's chips.
-        TagSet(name: "Music Practice",
-               tags: [TagRow(key: "instrument", value: "piano")],
-               symbolName: "pianokeys", colorHex: "#241a29"),
+               tags: [TagRow(key: "repo", value: "oss/moment-tally"),
+                      TagRow(key: "issue", value: "")],
+               symbolName: "chevron.left.forwardslash.chevron.right"),
+        // Quick-marks-only sets: no presets, so the card takes `colorHex`.
+        TagSet(name: "Cooking", symbolName: "frying.pan", colorHex: "#ffb02b"),
+        TagSet(name: "Wellness", symbolName: "figure.run", colorHex: "#8fd041"),
+        TagSet(name: "Reading", symbolName: "book", colorHex: "#4faee0"),
+        // The second value-less card (with Client Rebrand's `deliverable:`):
+        // starting it asks which post this moment belongs to.
+        TagSet(name: "Writing",
+               tags: [TagRow(key: "post", value: "")],
+               symbolName: "pencil.line", colorHex: "#9b7be0"),
+        // The near-white card: quick-marks-only, and its chips are bare
+        // `type:` values with no identity key at all.
+        TagSet(name: "Administration", symbolName: "filemenu.and.cursorarrow",
+               colorHex: "#e4edea"),
         TagSet(name: "Language",
                tags: [TagRow(key: "lang", value: "spanish")],
-               symbolName: "character.bubble"),
-        // The second value-less card (with Client Rebrand's `deliverable:`):
-        // starting it asks which company this moment belongs to.
-        TagSet(name: "Job Hunt",
-               tags: [TagRow(key: "company", value: "")],
-               symbolName: "doc.text"),
-        // More quick-marks-only sets, same rule as Cooking/Workout/Reading.
-        TagSet(name: "Gardening", symbolName: "leaf", colorHex: "#66bb6a"),
-        // Streaming's card is violet while its `show` chips stay the key's
-        // rust.
-        TagSet(name: "Streaming", symbolName: "tv", colorHex: "#a154d1"),
+               symbolName: "character.bubble", colorHex: "#c84b78"),
+        TagSet(name: "Music Practice",
+               tags: [TagRow(key: "instrument", value: "piano")],
+               symbolName: "pianokeys", colorHex: "#6b4fb0"),
+        TagSet(name: "Studying",
+               tags: [TagRow(key: "course", value: "linear-algebra")],
+               symbolName: "graduationcap", colorHex: "#9fd6f2"),
+        TagSet(name: "Gardening", symbolName: "leaf", colorHex: "#9fe3b4"),
+        TagSet(name: "Streaming", symbolName: "tv", colorHex: "#c9b0f0"),
         // The one set with a preset and *no* quick labels: the plain
         // one-tap start on touch (#255) needs a card that neither expands
-        // nor hands off. `org: shelter` has no value color, so without the
-        // override the card would wear the org key's pink; the card is sky
-        // blue, and the chips keep the pink.
+        // nor hands off.
         TagSet(name: "Volunteering",
                tags: [TagRow(key: "org", value: "shelter")],
-               symbolName: "heart", colorHex: "#68afd7"),
+               symbolName: "heart", colorHex: "#fbafc6"),
     ]
 
     // MARK: Quick labels (popover / Launcher hover chips)
@@ -201,18 +191,24 @@ package enum DemoSeed {
             return [TagRow(key: "type", value: "design"),
                     TagRow(key: "type", value: "revisions"),
                     TagRow(key: "type", value: "invoicing")]
-        case "Wedding Shoot", "Menu Shoot":
+        case "Menu Shoot":
             return [TagRow(key: "type", value: "shoot"),
                     TagRow(key: "type", value: "editing"),
                     TagRow(key: "type", value: "retouching"),
                     TagRow(key: "meeting", value: "consult"),
                     TagRow(key: "meeting", value: "venue-visit"),
                     TagRow(key: "meeting", value: "delivery")]
+        // Both repo sets carry the same trio on purpose: the chips name the
+        // kind of work, the set names the repository.
+        case "Studio Site", "Side Project":
+            return [TagRow(key: "type", value: "planning"),
+                    TagRow(key: "type", value: "review"),
+                    TagRow(key: "type", value: "debugging")]
         case "Cooking":
             return [TagRow(key: "recipe", value: "sourdough"),
                     TagRow(key: "recipe", value: "focaccia"),
                     TagRow(key: "recipe", value: "pad-thai")]
-        case "Workout":
+        case "Wellness":
             return [TagRow(key: "activity", value: "bike"),
                     TagRow(key: "activity", value: "run"),
                     TagRow(key: "activity", value: "yoga")]
@@ -220,27 +216,25 @@ package enum DemoSeed {
             return [TagRow(key: "book", value: "the-director"),
                     TagRow(key: "book", value: "crux"),
                     TagRow(key: "book", value: "the-wayfinder")]
-        case "Open Source":
-            return [TagRow(key: "type", value: "coding"),
-                    TagRow(key: "type", value: "review")]
-        case "Side Project":
-            return [TagRow(key: "type", value: "coding"),
-                    TagRow(key: "type", value: "design")]
-        case "Studying":
-            return [TagRow(key: "type", value: "lecture"),
-                    TagRow(key: "type", value: "problem-sets")]
+        case "Writing":
+            return [TagRow(key: "type", value: "drafting"),
+                    TagRow(key: "type", value: "editing")]
+        case "Administration":
+            return [TagRow(key: "type", value: "invoicing"),
+                    TagRow(key: "type", value: "email"),
+                    TagRow(key: "type", value: "bookkeeping")]
+        case "Language":
+            return [TagRow(key: "type", value: "lesson"),
+                    TagRow(key: "type", value: "flashcards")]
         case "Music Practice":
             // The guitar chip replaces the set's baked-in piano — the
             // same-key honing rule (`labels(applying:)`) on a hover chip.
             return [TagRow(key: "instrument", value: "guitar"),
                     TagRow(key: "type", value: "scales"),
                     TagRow(key: "type", value: "repertoire")]
-        case "Language":
-            return [TagRow(key: "type", value: "lesson"),
-                    TagRow(key: "type", value: "flashcards")]
-        case "Job Hunt":
-            return [TagRow(key: "type", value: "applications"),
-                    TagRow(key: "type", value: "interview-prep")]
+        case "Studying":
+            return [TagRow(key: "type", value: "lecture"),
+                    TagRow(key: "type", value: "problem-sets")]
         case "Gardening":
             return [TagRow(key: "bed", value: "tomatoes"),
                     TagRow(key: "bed", value: "herbs"),
@@ -266,28 +260,30 @@ package enum DemoSeed {
     // dominate the demo — carries a soft pink anchor.
 
     static let labelDefinitions: [LabelDefinition] = [
-        LabelDefinition(key: "client", color: "#5856d6"),      // Freelance
-        LabelDefinition(key: "project", color: "#609ada"),     // Creative Work
+        LabelDefinition(key: "client", color: "#5856d6"),
+        LabelDefinition(key: "project", color: "#609ada"),
         // Same color as `project` on purpose: the drifted key should look
         // like what it is — the same concept, misspelled — so the difference
         // shows up in Mark Review, not on every pill.
         LabelDefinition(key: "proj", color: "#609ada"),
-        LabelDefinition(key: "deliverable", color: "#007aff"),
-        LabelDefinition(key: "repo", color: "#f7b060"),        // Programming
-        LabelDefinition(key: "course", color: "#42a5f5"),      // Studying
-        LabelDefinition(key: "recipe", color: "#ff9500"),      // Cooking
-        LabelDefinition(key: "activity", color: "#6ea575"),    // Fitness
-        LabelDefinition(key: "book", color: "#26a69a"),        // Leisure
-        LabelDefinition(key: "instrument", color: "#493f4f"),  // Music Practice
-        LabelDefinition(key: "lang", color: "#30b0c7"),        // Language
-        LabelDefinition(key: "company", color: "#bc4450"),     // Job Hunt
-        LabelDefinition(key: "bed", color: "#66bb6a"),         // Gardening
-        LabelDefinition(key: "show", color: "#d84315"),        // Streaming
-        LabelDefinition(key: "org", color: "#ec407a"),         // Volunteering
-        // The modifier axes deliberately sit outside the persona ring —
-        // muted slate and taupe, so an identity key (whose color carries
-        // the persona) always outshines the axis honing it. Their *values*
-        // stay vivid via the per-pair overrides below.
+        LabelDefinition(key: "deliverable", color: "#4c94fc"),
+        LabelDefinition(key: "repo", color: "#ff9f57"),
+        // The repo pattern's companion: a bare key whose value is typed in
+        // per start, so it wears one hue across every repository.
+        LabelDefinition(key: "issue", color: "#20ba46"),
+        LabelDefinition(key: "post", color: "#9b7be0"),
+        LabelDefinition(key: "course", color: "#42a5f5"),
+        LabelDefinition(key: "recipe", color: "#ff9500"),
+        LabelDefinition(key: "activity", color: "#9befe4"),
+        LabelDefinition(key: "book", color: "#26a69a"),
+        LabelDefinition(key: "instrument", color: "#493f4f"),
+        LabelDefinition(key: "lang", color: "#30b0c7"),
+        LabelDefinition(key: "bed", color: "#66bb6a"),
+        LabelDefinition(key: "show", color: "#d84315"),
+        LabelDefinition(key: "org", color: "#ec407a"),
+        // The modifier axes deliberately sit outside the cast's ring —
+        // muted slate and taupe, so an identity key always outshines the
+        // axis honing it. Their *values* stay vivid via the overrides below.
         LabelDefinition(key: "type", color: "#546e7a"),
         LabelDefinition(key: "meeting", color: "#8d6e63"),
     ]
@@ -297,37 +293,39 @@ package enum DemoSeed {
     /// the History donuts, and the combined view's type × client and
     /// meeting × client pairings stay tellable-apart.
     static let valueColors: [String: String] = [
-        ValueColorKey.join("project", "wedding-shoot"): "#ea82c5",  // the hero pink
-        ValueColorKey.join("project", "rebrand"): "#58d8ad",
+        ValueColorKey.join("project", "rebrand"): "#f2709c",
         ValueColorKey.join("project", "menu-shoot"): "#ffd60a",
         // Drift matches too — see `proj` above.
         ValueColorKey.join("proj", "menu-shoot"): "#ffd60a",
-        ValueColorKey.join("client", "acme"): "#dac96e",
-        ValueColorKey.join("client", "hartleys"): "#eddadd",
-        ValueColorKey.join("client", "violet-cafe"): "#af52de",     // naturally
+        ValueColorKey.join("client", "acme"): "#afd5ba",
+        ValueColorKey.join("client", "violet-cafe"): "#c9b0f0",
         ValueColorKey.join("deliverable", "logo-v2"): "#42a5f5",
         ValueColorKey.join("deliverable", "style-guide"): "#5856d6",
-        ValueColorKey.join("deliverable", "teasers"): "#ec973e",
         ValueColorKey.join("deliverable", "menu-board"): "#66bb6a",
-        ValueColorKey.join("type", "design"): "#007aff",
+        // Without these two a History donut grouped by `repo:` would come
+        // out one flat orange — every value falling back to the key.
+        ValueColorKey.join("repo", "oss/moment-tally"): "#ff9f57",
+        ValueColorKey.join("repo", "studio/site"): "#2b7fb8",
+        // The repo trio: pale enough to read on glass in the quick-mark
+        // panel, far enough apart to tell in a donut.
+        ValueColorKey.join("type", "planning"): "#f3e971",
+        ValueColorKey.join("type", "review"): "#c3ed96",
+        ValueColorKey.join("type", "debugging"): "#f3586e",
+        ValueColorKey.join("type", "design"): "#4c94fc",
         ValueColorKey.join("type", "editing"): "#00add8",
         ValueColorKey.join("type", "revisions"): "#ff9500",
-        ValueColorKey.join("type", "invoicing"): "#66bb6a",
+        ValueColorKey.join("type", "invoicing"): "#c9b0f0",
         ValueColorKey.join("type", "shoot"): "#ff2d55",
-        ValueColorKey.join("type", "retouching"): "#af52de",
+        ValueColorKey.join("type", "retouching"): "#c84b78",
         ValueColorKey.join("type", "lesson"): "#34c759",
-        // The persona cast's `type:` values — sixteen slices in one donut
-        // is exactly the high-variety stress the widened cast is for, so
-        // every value stays tellable-apart within the key.
-        ValueColorKey.join("type", "coding"): "#64d2ff",
-        ValueColorKey.join("type", "review"): "#5e5ce6",
         ValueColorKey.join("type", "lecture"): "#ffd60a",
         ValueColorKey.join("type", "problem-sets"): "#a262c5",
         ValueColorKey.join("type", "flashcards"): "#f6525c",
         ValueColorKey.join("type", "scales"): "#00c7be",
         ValueColorKey.join("type", "repertoire"): "#ff9f0a",
-        ValueColorKey.join("type", "applications"): "#5e7bff",
-        ValueColorKey.join("type", "interview-prep"): "#f7b060",
+        ValueColorKey.join("type", "drafting"): "#9b7be0",
+        ValueColorKey.join("type", "email"): "#8d6e63",
+        ValueColorKey.join("type", "bookkeeping"): "#afd5ba",
         ValueColorKey.join("meeting", "check-in"): "#587dff",
         ValueColorKey.join("meeting", "consult"): "#30b0c7",
         ValueColorKey.join("meeting", "venue-visit"): "#66bb6a",
@@ -335,25 +333,14 @@ package enum DemoSeed {
         ValueColorKey.join("recipe", "sourdough"): "#f7b060",
         ValueColorKey.join("recipe", "focaccia"): "#66bb6a",
         ValueColorKey.join("recipe", "pad-thai"): "#ff2d55",
-        ValueColorKey.join("activity", "bike"): "#66bb6a",          // Gardening
-        ValueColorKey.join("activity", "run"): "#ff9500",
-        ValueColorKey.join("activity", "yoga"): "#af52de",
+        ValueColorKey.join("activity", "bike"): "#8fd041",
+        ValueColorKey.join("activity", "run"): "#9befe4",
+        ValueColorKey.join("activity", "yoga"): "#b39ddb",
         ValueColorKey.join("book", "the-director"): "#5856d6",
         ValueColorKey.join("book", "crux"): "#007aff",
-        ValueColorKey.join("book", "the-wayfinder"): "#26a69a",     // the Leisure chip
-        // No `lang`/`course`/`company`/`org` overrides: their hero values
-        // (`spanish`, `linear-algebra`, …) ride the key's persona color.
-        // `repo:` is the exception — two personas share the key, so the
-        // Side Project value overrides while `primetime` keeps the key's
-        // Programming hue.
-        ValueColorKey.join("repo", "side/app"): "#007aff",          // Side Project
-        ValueColorKey.join("instrument", "guitar"): "#f7b060",
-        ValueColorKey.join("bed", "tomatoes"): "#ff6347",           // tomato, naturally
-        ValueColorKey.join("bed", "dahlias"): "#f06292",
-        ValueColorKey.join("show", "ted-lasso"): "#ff9500",
-        ValueColorKey.join("show", "severance"): "#5ac8fa",
-        ValueColorKey.join("show", "bake-off"): "#ffd60a",
-        ValueColorKey.join("org", "food-bank"): "#ff9f0a",
+        ValueColorKey.join("book", "the-wayfinder"): "#26a69a",
+        // No `lang`/`course`/`org`/`post` overrides: their hero values
+        // (`spanish`, `linear-algebra`, …) ride the key's own color.
     ]
 
     // MARK: Spans
@@ -387,10 +374,6 @@ package enum DemoSeed {
     private static let rebrandRevisions = engagement("acme", "rebrand", "type", "revisions")
     private static let rebrandInvoicing = engagement("acme", "rebrand", "type", "invoicing")
     private static let rebrandCheckIn = engagement("acme", "rebrand", "meeting", "check-in")
-    private static let weddingEditing = engagement("hartleys", "wedding-shoot", "type", "editing")
-    private static let weddingConsult = engagement("hartleys", "wedding-shoot", "meeting", "consult")
-    private static let weddingVenue = engagement("hartleys", "wedding-shoot", "meeting", "venue-visit")
-    private static let weddingCheckIn = engagement("hartleys", "wedding-shoot", "meeting", "check-in")
     private static let menuEditing = engagement("violet-cafe", "menu-shoot", "type", "editing")
     private static let menuShooting = engagement("violet-cafe", "menu-shoot", "type", "shoot")
     private static let menuConsult = engagement("violet-cafe", "menu-shoot", "meeting", "consult")
@@ -412,13 +395,23 @@ package enum DemoSeed {
     private static func book(_ value: String) -> [SpanLabel] {
         [SpanLabel(key: "book", value: value)]
     }
-    // The persona cast's history: enough spans that no new launcher card
-    // hovers over an empty month, without diluting the work-day clustering —
-    // they live in the gaps (mornings, lunch, evenings, weekends).
-    private static let ossReview = [SpanLabel(key: "repo", value: "primetime"),
-                                    SpanLabel(key: "type", value: "review")]
-    private static let sideCoding = [SpanLabel(key: "repo", value: "side/app"),
-                                     SpanLabel(key: "type", value: "coding")]
+    // The repo pattern (#422): one tally per repository, honed by a `type:`
+    // chip and an `issue:` number typed in at the start. Two `repo:` sets on
+    // purpose — the same key spread across sets, like `project:` above — and
+    // the `type:` trio is the same on both, so History's type × repo axis
+    // has something to say.
+    private static func repoWork(_ repo: String, _ issue: String,
+                                 _ type: String) -> [SpanLabel] {
+        [SpanLabel(key: "repo", value: repo),
+         SpanLabel(key: "issue", value: issue),
+         SpanLabel(key: "type", value: type)]
+    }
+    private static let appPlanning = repoWork("oss/moment-tally", "142", "planning")
+    private static let appDebugging = repoWork("oss/moment-tally", "142", "debugging")
+    private static let appReview = repoWork("oss/moment-tally", "203", "review")
+    private static let studioPlanning = repoWork("studio/site", "87", "planning")
+    private static let studioReview = repoWork("studio/site", "87", "review")
+    private static let studioDebugging = repoWork("studio/site", "41", "debugging")
     private static let problemSets = [SpanLabel(key: "course", value: "linear-algebra"),
                                       SpanLabel(key: "type", value: "problem-sets")]
     private static func piano(_ type: String) -> [SpanLabel] {
@@ -427,8 +420,15 @@ package enum DemoSeed {
     }
     private static let spanishLesson = [SpanLabel(key: "lang", value: "spanish"),
                                         SpanLabel(key: "type", value: "lesson")]
-    private static let jobApplication = [SpanLabel(key: "company", value: "studio-north"),
-                                         SpanLabel(key: "type", value: "applications")]
+    // Administration is a quick-marks-only set: the whole set is its
+    // `type:` chips, so its spans carry no identity key at all.
+    private static func admin(_ type: String) -> [SpanLabel] {
+        [SpanLabel(key: "type", value: type)]
+    }
+    private static func writing(_ post: String, _ type: String) -> [SpanLabel] {
+        [SpanLabel(key: "post", value: post),
+         SpanLabel(key: "type", value: type)]
+    }
     private static func garden(_ value: String) -> [SpanLabel] {
         [SpanLabel(key: "bed", value: value)]
     }
@@ -446,7 +446,7 @@ package enum DemoSeed {
     /// weekdays, so every per-variant fixture (the overlap in B, the key
     /// drift in C, the untagged call in D) is launch-date-proof.
     private static let weekdayTemplates: [[Draft]] = [
-        // A — a heads-down design day, evening cooking.
+        // A — a heads-down design day, app work after lunch, evening cooking.
         [
             Draft(startMinute: 570, durationMinutes: 30, labels: rebrandCheckIn,
                   note: "Round-two scope call"),
@@ -454,56 +454,55 @@ package enum DemoSeed {
                   labels: engagement("acme", "rebrand", "deliverable", "logo-v2")
                       + [SpanLabel(key: "type", value: "design")],
                   note: "Deliverable typed straight into the quick start"),
-            Draft(startMinute: 720, durationMinutes: 30, labels: rebrandInvoicing,
+            Draft(startMinute: 720, durationMinutes: 30, labels: admin("invoicing"),
                   note: "Monthly invoice + expenses"),
-            Draft(startMinute: 780, durationMinutes: 120, labels: weddingEditing,
-                  note: "Ceremony set — first cull"),
-            Draft(startMinute: 900, durationMinutes: 30,
-                  labels: engagement("hartleys", "wedding-shoot", "deliverable", "teasers")
-                      + [SpanLabel(key: "type", value: "editing")],
-                  note: "Teaser picks out to the couple"),
+            Draft(startMinute: 780, durationMinutes: 120, labels: appDebugging,
+                  note: "Quick-mark glass — overshoot on the lift"),
+            Draft(startMinute: 900, durationMinutes: 30, labels: appPlanning,
+                  note: "Issue typed in at the start"),
             Draft(startMinute: 960, durationMinutes: 60, labels: rebrandDesign),
             Draft(startMinute: 1050, durationMinutes: 30, labels: piano("scales"),
                   note: "Scales while the proofs exported"),
             Draft(startMinute: 1140, durationMinutes: 75, labels: recipe("pad-thai"),
                   note: "Weeknight pad thai"),
-            Draft(startMinute: 1230, durationMinutes: 45, labels: ossReview,
+            Draft(startMinute: 1230, durationMinutes: 45, labels: appReview,
                   note: "Community PRs after dinner"),
         ],
         // B — appointments day, with a genuine overlap: the Acme check-in
-        // call landed while the album render was still being watched (the
+        // call landed while the review queue was still running (the
         // multi-timer story, visible as shared columns in Calendar).
         [
             Draft(startMinute: 570, durationMinutes: 15, labels: menuConsult),
-            Draft(startMinute: 600, durationMinutes: 60, labels: weddingVenue,
-                  note: "Vineyard walkthrough"),
-            Draft(startMinute: 660, durationMinutes: 120, labels: weddingEditing,
-                  note: "Album render + culling"),
+            Draft(startMinute: 600, durationMinutes: 60, labels: studioPlanning,
+                  note: "Sitemap pass"),
+            Draft(startMinute: 660, durationMinutes: 120, labels: studioReview,
+                  note: "Review queue — long one"),
             Draft(startMinute: 735, durationMinutes: 30, labels: rebrandCheckIn,
-                  note: "Check-in — render still going"),
+                  note: "Check-in — review still going"),
             Draft(startMinute: 840, durationMinutes: 120, labels: menuEditing,
                   note: "Menu board comps"),
             Draft(startMinute: 990, durationMinutes: 30, labels: menuDelivery,
                   note: "Proof handoff"),
             Draft(startMinute: 1140, durationMinutes: 45, labels: activity("run")),
-            Draft(startMinute: 1200, durationMinutes: 60, labels: sideCoding,
-                  note: "Side app: onboarding screen"),
+            Draft(startMinute: 1200, durationMinutes: 60, labels: studioDebugging,
+                  note: "Studio site: contact form"),
         ],
         // C — the drift day: `proj:` where every other span says `project:`,
         // Mark Review's move-to-another-key fixture.
         [
-            Draft(startMinute: 570, durationMinutes: 15, labels: weddingConsult),
+            Draft(startMinute: 570, durationMinutes: 15, labels: studioPlanning),
             Draft(startMinute: 585, durationMinutes: 120, labels: driftEditing,
                   note: "Color pass on the menu set"),
-            Draft(startMinute: 720, durationMinutes: 30, labels: jobApplication,
-                  note: "Application out over lunch"),
+            Draft(startMinute: 720, durationMinutes: 30,
+                  labels: writing("anti-schedule", "drafting"),
+                  note: "Draft over lunch"),
             Draft(startMinute: 780, durationMinutes: 60, labels: driftDesign),
             Draft(startMinute: 870, durationMinutes: 120,
                   labels: engagement("acme", "rebrand", "deliverable", "style-guide")
                       + [SpanLabel(key: "type", value: "design")],
                   note: "Style-guide pass"),
-            Draft(startMinute: 1000, durationMinutes: 20, labels: weddingCheckIn,
-                  note: "Album direction notes"),
+            Draft(startMinute: 1000, durationMinutes: 20, labels: appReview,
+                  note: "Release notes"),
             Draft(startMinute: 1080, durationMinutes: 45, labels: spanishLesson,
                   note: "Conversation practice"),
             Draft(startMinute: 1170, durationMinutes: 90, labels: book("crux")),
@@ -512,8 +511,8 @@ package enum DemoSeed {
         // a blank-timer span left as it was captured).
         [
             Draft(startMinute: 570, durationMinutes: 15, labels: menuConsult),
-            Draft(startMinute: 600, durationMinutes: 150, labels: weddingEditing,
-                  note: "Album draft out for review"),
+            Draft(startMinute: 600, durationMinutes: 150, labels: appDebugging,
+                  note: "Push sync — the APNs claim"),
             Draft(startMinute: 810, durationMinutes: 30,
                   note: "Phone call — forgot the marks"),
             Draft(startMinute: 870, durationMinutes: 60, labels: menuShooting,
@@ -531,7 +530,7 @@ package enum DemoSeed {
 
     /// Weekend templates — leisure-only on purpose, so the History day bars
     /// show the work-day clustering and the life-side cards (Cooking,
-    /// Workout, Reading, Gardening, Streaming, Volunteering, Music
+    /// Wellness, Reading, Gardening, Streaming, Volunteering, Music
     /// Practice) own the weekends.
     private static let weekendTemplates: [[Draft]] = [
         [
@@ -575,8 +574,8 @@ package enum DemoSeed {
         (105, 15, [], ""),
         (80, 25, [SpanLabel(key: "lang", value: "spanish"),
                   SpanLabel(key: "type", value: "lesson")], "Tutor moved the lesson up"),
-        (42, 0, rebrandDesign, ""),
-        (9, nil, weddingEditing, ""),
+        (42, 0, appPlanning, ""),
+        (9, nil, rebrandDesign, ""),
     ]
 
     /// The full seed for the trailing month: thirty templated past days
