@@ -525,6 +525,36 @@ private final class CloudDevice {
         #expect(a.problems.isEmpty && b.problems.isEmpty)
     }
 
+    // MARK: The card color (#413)
+
+    @Test func cardColorPropagatesAndResets() async throws {
+        let container = FakeCloudContainer()
+        let a = try await seededDevice(container)
+        try await a.sync()
+        let b = try CloudDevice(container: container)
+        try await b.sync()
+        #expect(try b.store.loadTagSets().first?.colorHex == nil)
+
+        // A picks a color: the set goes dirty, pushes, and B shows it.
+        var sets = try a.store.loadTagSets()
+        sets[0].colorHex = "#f7b060"
+        try a.store.saveTagSets(sets)
+        try await a.sync()
+        #expect(try await b.sync() == true)
+        #expect(try b.store.loadTagSets().first?.colorHex == "#f7b060")
+
+        // A resets it: the field clears on the server copy, and B follows.
+        sets[0].colorHex = nil
+        try a.store.saveTagSets(sets)
+        try await a.sync()
+        let server = try #require(container.record(named: sets[0].id.uuidString))
+        #expect(server.encryptedValues["color"] == nil)
+        #expect(try await b.sync() == true)
+        #expect(try b.store.loadTagSets().first?.colorHex == nil)
+        #expect(try a.dirtyRowCount == 0 && b.dirtyRowCount == 0)
+        #expect(a.problems.isEmpty && b.problems.isEmpty)
+    }
+
     // MARK: Conflicts
 
     @Test func lostCacheHealsThroughOneConflict() async throws {

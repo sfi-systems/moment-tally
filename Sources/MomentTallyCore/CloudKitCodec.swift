@@ -137,17 +137,24 @@ package struct CloudLabelSet: Equatable {
     /// Launcher position, carried as a field: CloudKit has no server-side
     /// array to index into, unlike the v1 API's `labelSets()` order.
     package let position: Int
+    /// The card color override, "#rrggbb" (#413); nil means none, which is
+    /// what every record written before the field existed reads as. The
+    /// first field added after production promotion: optional, so the
+    /// record version stays at 1, and builds that predate it keep it on
+    /// the records they re-encode (`apply` writes only its own keys).
+    package let color: String?
     package let modifiedAt: Date
 
     package init(uuid: String, name: String, symbolName: String,
                  labels: [SpanLabel], quickLabels: [SpanLabel],
-                 position: Int, modifiedAt: Date) {
+                 position: Int, color: String? = nil, modifiedAt: Date) {
         self.uuid = uuid
         self.name = name
         self.symbolName = symbolName
         self.labels = labels
         self.quickLabels = quickLabels
         self.position = position
+        self.color = color
         self.modifiedAt = modifiedAt
     }
 }
@@ -299,6 +306,7 @@ package enum CloudKitRecordCodec {
         values["labels"] = encode(labels: labelSet.labels)
         values["quickLabels"] = encode(labels: labelSet.quickLabels)
         values["position"] = labelSet.position
+        values["color"] = labelSet.color           // nil clears a reset override
         values["modifiedAt"] = labelSet.modifiedAt
     }
 
@@ -312,6 +320,7 @@ package enum CloudKitRecordCodec {
             labels: try decodeLabels(try require(values["labels"] as? Data, "labels")),
             quickLabels: try decodeLabels(try require(values["quickLabels"] as? Data, "quickLabels")),
             position: try require(values["position"] as? Int, "position"),
+            color: values["color"] as? String,
             modifiedAt: try require(values["modifiedAt"] as? Date, "modifiedAt"))
     }
 

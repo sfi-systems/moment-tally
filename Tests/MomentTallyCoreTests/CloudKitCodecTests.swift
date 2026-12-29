@@ -68,8 +68,57 @@ import Testing
                      SpanLabel(key: "kitchen", value: "home")],
             quickLabels: [SpanLabel(key: "recipe", value: "sourdough"),
                           SpanLabel(key: "recipe", value: "focaccia")],
-            position: 3, modifiedAt: date(1_700_000_030))
+            position: 3, color: "#ee6b2a", modifiedAt: date(1_700_000_030))
         #expect(try CloudKitRecordCodec.labelSet(from: CloudKitRecordCodec.record(for: labelSet)) == labelSet)
+    }
+
+    // The card color (#413) is the first field added after production
+    // promotion. It is optional, so no record version bump: a record from
+    // a build that predates it has no such key and reads as no override,
+    // and a reset on this build clears the key on the server copy.
+
+    @Test func labelSetWithoutAColorRoundTripsAsNil() throws {
+        let labelSet = CloudLabelSet(
+            uuid: UUID().uuidString, name: "Reading", symbolName: "book",
+            labels: [], quickLabels: [], position: 0, color: nil,
+            modifiedAt: date(1_700_000_030))
+        let record = CloudKitRecordCodec.record(for: labelSet)
+        #expect(record.encryptedValues["color"] == nil)
+        #expect(try CloudKitRecordCodec.labelSet(from: record) == labelSet)
+    }
+
+    @Test func labelSetRecordFromBeforeTheColorFieldDecodes() throws {
+        // A v1 record as the first shipped build wrote it: every field but
+        // the color.
+        let record = CKRecord(
+            recordType: CloudKitSchema.RecordType.labelSet,
+            recordID: CKRecord.ID(recordName: UUID().uuidString, zoneID: CloudKitSchema.zoneID))
+        record[CloudKitSchema.versionKey] = 1
+        let values = record.encryptedValues
+        values["name"] = "Reading"
+        values["symbolName"] = "book"
+        values["labels"] = try JSONEncoder().encode([SpanLabel]())
+        values["quickLabels"] = try JSONEncoder().encode([SpanLabel]())
+        values["position"] = 2
+        values["modifiedAt"] = date(1_700_000_030)
+        let decoded = try CloudKitRecordCodec.labelSet(from: record)
+        #expect(decoded.color == nil)
+        #expect(decoded.name == "Reading" && decoded.position == 2)
+    }
+
+    @Test func resettingTheColorClearsItOnTheServerCopy() throws {
+        let colored = CloudLabelSet(
+            uuid: UUID().uuidString, name: "Reading", symbolName: "book",
+            labels: [], quickLabels: [], position: 0, color: "#26a69a",
+            modifiedAt: date(1_700_000_030))
+        let record = CloudKitRecordCodec.record(for: colored)
+        let reset = CloudLabelSet(
+            uuid: colored.uuid, name: colored.name, symbolName: colored.symbolName,
+            labels: [], quickLabels: [], position: 0, color: nil,
+            modifiedAt: date(1_700_000_040))
+        CloudKitRecordCodec.apply(reset, to: record)
+        #expect(record.encryptedValues["color"] == nil)
+        #expect(try CloudKitRecordCodec.labelSet(from: record).color == nil)
     }
 
     @Test func preferencesRoundTripUnderFixedName() throws {

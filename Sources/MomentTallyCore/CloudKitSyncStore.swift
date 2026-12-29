@@ -320,6 +320,7 @@ package extension LocalBackend {
                                   labels: try Self.members(of: id, db),
                                   quickLabels: try Self.quickMembers(of: id, db),
                                   position: row.position,
+                                  color: row.color,
                                   modifiedAt: row.modifiedAt ?? .distantPast),
                     row.modifiedAt)
         }
@@ -530,16 +531,18 @@ package extension LocalBackend {
                     if row.name == remote.name
                         && (row.symbol ?? TagSet.markSymbol) == remote.symbolName
                         && row.position == remote.position
+                        && row.color == remote.color
                         && localMembers == remote.labels
                         && localQuick == remote.quickLabels {
                         return .noop
                     }
                 }
-                // color/gradient are local-only and survive, as in the
-                // self-hosted merge.
+                // The card color syncs since #413; gradient is still
+                // local-only and survives the merge.
                 row.name = remote.name
                 row.symbol = remote.symbolName
                 row.position = remote.position
+                row.color = remote.color
                 row.dirty = false
                 try row.update(db)
                 try LabelSetMemberRow.filter(Column("set_id") == row.id).deleteAll(db)
@@ -798,10 +801,9 @@ package extension LocalBackend {
     }
 
     private static func insertCleanCloudLabelSet(_ remote: CloudLabelSet, _ db: Database) throws {
-        // color/gradient nil: the card look is local-only (see the
-        // self-hosted merge's identical rule).
+        // gradient nil: still local-only, unlike the color (#413).
         try LabelSetRow(id: remote.uuid, name: remote.name, symbol: remote.symbolName,
-                        color: nil, gradient: nil, position: remote.position,
+                        color: remote.color, gradient: nil, position: remote.position,
                         dirty: false, modifiedAt: nil).insert(db)
         try insert(members: remote.labels, setId: remote.uuid, db)
         try insert(quickMembers: remote.quickLabels, setId: remote.uuid, db)

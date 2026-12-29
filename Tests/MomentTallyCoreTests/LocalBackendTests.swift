@@ -375,33 +375,66 @@ import Testing
         #expect(members == 1)
     }
 
-    @Test func cardColorRoundTripsWithoutDirtyingSync() async throws {
+    @Test func cardColorChangeDirtiesTheSet() async throws {
         let backend = try makeBackend()
         var set = TagSet(name: "Gaming", colorHex: "#aabbcc")
         try backend.saveTagSets([set])
         #expect(try backend.loadTagSets().first?.colorHex == "#aabbcc")
 
-        // Mark the row clean (as a sync would), then recolor: the color
-        // persists, but the row must stay clean — the card color is
-        // local-only and never part of the sync payload.
-        try await backend.dbQueue.write { db in
-            try db.execute(sql: "UPDATE label_set SET dirty = 0")
+        // Mark the row clean (as a sync would), then recolor: the color is
+        // part of the LabelSet record (#413), so a new pick dirties the
+        // row like a rename would, and so does a reset.
+        func clean() async throws {
+            try await backend.dbQueue.write { db in
+                try db.execute(sql: "UPDATE label_set SET dirty = 0")
+            }
         }
+        func dirty() async throws -> Bool {
+            try await backend.dbQueue.read { db in
+                try Bool.fetchOne(db, sql: "SELECT dirty FROM label_set")!
+            }
+        }
+        try await clean()
         set.colorHex = "#112233"
         try backend.saveTagSets([set])
         #expect(try backend.loadTagSets().first?.colorHex == "#112233")
-        let dirty = try await backend.dbQueue.read { db in
-            try Bool.fetchOne(db, sql: "SELECT dirty FROM label_set")!
-        }
-        #expect(!dirty)
+        #expect(try await dirty())
 
-        // A rename alongside it still dirties the row as before.
-        set.name = "Games"
+        try await clean()
+        set.colorHex = nil
         try backend.saveTagSets([set])
-        let redirty = try await backend.dbQueue.read { db in
-            try Bool.fetchOne(db, sql: "SELECT dirty FROM label_set")!
+        #expect(try backend.loadTagSets().first?.colorHex == nil)
+        #expect(try await dirty())
+
+        // The gradient stays local-only: a change to it alone leaves the
+        // row clean.
+        try await clean()
+        set.gradient = false
+        try backend.saveTagSets([set])
+        #expect(try backend.loadTagSets().first?.gradient == false)
+        #expect(try await dirty() == false)
+    }
+
+    @Test func existingCardColorsGoDirtyWhenTheColorStartsSyncing() throws {
+        // A store as a build before #413 left it: migrated through v10, one
+        // colored set and one plain set, both clean after a sync.
+        let dbQueue = try DatabaseQueue()
+        var pre = LocalBackend.migrator(legacyDefaults: nil)
+        pre.eraseDatabaseOnSchemaChange = false
+        try pre.migrate(dbQueue, upTo: "v10-retire-self-hosted")
+        try dbQueue.write { db in
+            try db.execute(
+                sql: "INSERT INTO label_set (id, name, color, position, dirty) VALUES (?, ?, ?, ?, 0)",
+                arguments: ["colored", "Cooking", "#ee6b2a", 0])
+            try db.execute(
+                sql: "INSERT INTO label_set (id, name, color, position, dirty) VALUES (?, ?, ?, ?, 0)",
+                arguments: ["plain", "Reading", nil, 1])
         }
-        #expect(redirty)
+
+        let backend = try LocalBackend(dbQueue)
+        let flags = try setDirtyFlags(backend)
+        #expect(flags["colored"] == true)
+        #expect(flags["plain"] == false)
     }
 
     @Test func cardGradientRoundTripsWithoutDirtyingSync() async throws {

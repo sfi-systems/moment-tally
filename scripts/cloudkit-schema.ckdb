@@ -23,6 +23,7 @@ DEFINE SCHEMA
         "___modTime"    TIMESTAMP,
         "___modifiedBy" REFERENCE,
         "___recordID"   REFERENCE QUERYABLE,
+        color           ENCRYPTED STRING,
         labels          ENCRYPTED BYTES,
         modifiedAt      ENCRYPTED TIMESTAMP,
         name            ENCRYPTED STRING,

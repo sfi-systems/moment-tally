@@ -75,10 +75,12 @@ struct LabelSetRow: Codable, FetchableRecord, PersistableRecord {
     var id: String
     var name: String
     var symbol: String?
-    /// Fallback launcher-card color ("#rrggbb"). Local-only: excluded from
-    /// the dirty computation and the sync payload, and merges leave it alone.
+    /// The launcher card's color override ("#rrggbb"), nil = none. Synced
+    /// since #413: part of the dirty computation and the record payload.
     var color: String?
-    /// Per-card gradient toggle (#226), nil = on. Local-only like `color`.
+    /// Per-card gradient toggle (#226), nil = on. Local-only: excluded from
+    /// the dirty computation and the sync payload, and merges leave it
+    /// alone, until its editor settles (#369).
     var gradient: Bool? = nil
     var position: Int
     var dirty = true
@@ -371,9 +373,10 @@ package final class LocalBackend: Backend {
             }
         }
 
-        // Fallback launcher-card color for sets with no labels. Local-only —
-        // deliberately not part of the sync payload, so it neither
-        // participates in the dirty flag nor rides `LabelSetPush`.
+        // Fallback launcher-card color for sets with no labels. Local-only
+        // at the time — not part of the sync payload, so it neither
+        // participated in the dirty flag nor rode `LabelSetPush`; v11
+        // reversed that once it became an override (#384, #413).
         migrator.registerMigration("v4-label-set-color") { db in
             try db.alter(table: "label_set") { t in
                 t.add(column: "color", .text)              // nil = accent
@@ -414,8 +417,8 @@ package final class LocalBackend: Backend {
 
         // Per-card gradient toggle (#226), replacing the global launcher
         // preference (AppModel migrates a stored false into the cards once).
-        // Local-only like `color`: not in the dirty computation or the sync
-        // payload, and merges leave it alone.
+        // Local-only, as `color` was then: not in the dirty computation or
+        // the sync payload, and merges leave it alone.
         migrator.registerMigration("v6-label-set-gradient") { db in
             try db.alter(table: "label_set") { t in
                 t.add(column: "gradient", .boolean)        // nil = gradient on
@@ -509,6 +512,18 @@ package final class LocalBackend: Backend {
         // columns stay in the schema — migrations are append-only.
         migrator.registerMigration("v10-retire-self-hosted") { db in
             try retireSelfHostedSync(db)
+        }
+
+        // The card color joins the LabelSet record (#413) — the first field
+        // added to the CloudKit schema after production promotion. Colors
+        // picked before this build have never been pushed, so their sets go
+        // dirty and the first sync carries them out (the v5 precedent).
+        // Sets with no color are left alone: a record without the field
+        // already reads as no override on every build.
+        migrator.registerMigration("v11-label-set-color-synced") { db in
+            try db.execute(
+                sql: "UPDATE label_set SET dirty = 1, modified_at = ? WHERE color IS NOT NULL",
+                arguments: [Date()])
         }
 
         return migrator
@@ -746,12 +761,14 @@ package final class LocalBackend: Backend {
                 }
                 if var row = byId[id] {
                     let oldMembers = membersBySet[id] ?? []
-                    // `color` and `gradient` are deliberately absent: they
-                    // aren't synced, so a cosmetic change alone must not
-                    // dirty the row (that would push an otherwise-unchanged
-                    // set). The update below still persists them.
+                    // `gradient` is deliberately absent: it isn't synced, so
+                    // a change to it alone must not dirty the row (that
+                    // would push an otherwise-unchanged set). The update
+                    // below still persists it. The color is synced (#413),
+                    // so a new pick or a reset dirties the row like a rename.
                     let changed = row.name != set.name
                         || row.symbol != set.symbolName
+                        || row.color != set.colorHex
                         || row.position != position
                         || oldMembers.count != newMembers.count
                         || !zip(oldMembers, newMembers).allSatisfy {

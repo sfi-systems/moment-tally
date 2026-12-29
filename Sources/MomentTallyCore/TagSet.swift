@@ -27,14 +27,15 @@ package struct TagSet: Identifiable, Codable, Hashable {
     /// `markSymbol` for the brand mark. Optional so sets saved before icons
     /// existed keep decoding; `symbol` supplies the default.
     package var symbolName: String?
-    /// "#rrggbb" fallback color for the set's launcher card, used only when
-    /// the set has no labels to borrow a color from (a quick-labels-only
-    /// set). Local-only — not part of the sync payload. Optional so older
-    /// saves keep decoding; nil means the accent color.
+    /// "#rrggbb" color override for the set's launcher card (#384); nil
+    /// means none, and the card takes the first mark's color, or accent
+    /// for a set with no marks. Synced as a field of the LabelSet record
+    /// (#413). Optional so older saves keep decoding.
     package var colorHex: String?
     /// Whether the launcher card (and the popover's mini tile) draws a
-    /// gradient rather than a flat fill. Per-card (#226), local-only like
-    /// `colorHex`. Optional so older saves keep decoding; nil means on.
+    /// gradient rather than a flat fill. Per-card (#226), local-only — not
+    /// in the sync payload until its editor settles (#369). Optional so
+    /// older saves keep decoding; nil means on.
     /// Nothing renders it today: the automatic recipe (#201) left the apps
     /// until the gradient editor lands (#369), and the stored choice waits
     /// for it as the on/off switch.
