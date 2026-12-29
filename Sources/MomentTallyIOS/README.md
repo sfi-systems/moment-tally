@@ -39,8 +39,9 @@ What lives here:
   not expand rows in place on iOS.
 - `IOSMarksView.swift`, `IOSMarkKeyView.swift`, `IOSMarkValueView.swift`,
   `IOSMarkMoveSheet.swift`, `IOSStagedChangesSheet.swift` — the touch
-  mark review: keys, then a key's values, then a value's moments, one
-  screen each, under History. Swipe and select stand in for the Mac's
+  mark review, under History, one screen each: every key with its
+  values as chips (#424), a key's values, a value's moments. A chip
+  goes straight to the moments. Swipe and select stand in for the Mac's
   drag and shift-click; every edit stages on the shared `TagReviewModel`.
 - `IOSOnboardingView.swift`, `IOSWalkthroughPages.swift`,
   `IOSStarterTalliesPage.swift` — the first-run sequence (#93 on iOS):

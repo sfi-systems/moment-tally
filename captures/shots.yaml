@@ -399,9 +399,9 @@ shots:
     devices: [iphone, ipad]
     env: { MOMENTTALLY_DEMO_SCENE: marks }
     scene: |
-      Beat 2, "In your own words" — today the key list with value counts;
-      #424 makes this screen the chip overview the storyboard draws, and
-      this shot follows it without a manifest change.
+      Beat 2, "In your own words". The chip overview (#424): one row per
+      mark key, most values first, its values as chips in their value
+      colors, under the range picker and the summary line.
     outputs:
       - { to: appstore, device: iphone, path: captures/appstore/ios/iphone/marks.png, format: png }
       - { to: appstore, device: iphone, path: captures/appstore/ios/iphone/marks-light.png, format: png, theme: light }

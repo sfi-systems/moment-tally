@@ -722,6 +722,29 @@
         }
       }
     },
+    "marks.moreValues": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more value"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more values"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "marks.mostValuesFirst": {
       "extractionState": "manual",
       "localizations": {
@@ -751,6 +774,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "No moment in this range carries a mark."
+          }
+        }
+      }
+    },
+    "marks.noValue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(no value)"
           }
         }
       }

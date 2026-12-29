@@ -93,22 +93,27 @@ reads is a literal in Swift.
 ## Verifying UI work
 
 iOS work happens in Bitrig (since 2026-12), and Bitrig is the loop for it:
-`bitrig preview` builds and launches in its simulator, and its simulator
-tools tap, screenshot and record. The Mac app stays `swift build` and a
-demo-mode launch.
+`bitrig build` in the branch's worktree, `bitrig run` to launch that build
+in its simulator, and its simulator tools tap, screenshot and record. The
+Mac app stays `swift build` and a demo-mode launch.
 
 - **In a Bitrig session** (its app in the parent-process chain, or its
   variables in `env`), do not run `just ios-run` or the `verify` skill's
   cycles beside it. To see the seeded demo data (the quick-start grid with
   cards), run `just bitrig-demo` after the simulator boots and before
-  `bitrig preview`. It sets the demo variables in the launchd of every
+  `bitrig run`. It sets the demo variables in the launchd of every
   booted Bitrig simulator, and every app launched after that inherits
   them, until that simulator reboots. A simulator booted later (the iPad
   after the iPhone) needs another run; `just bitrig-demo off` clears. The
   `MomentTallyIOSApp Demo` scheme does not help here: Bitrig lists one
-  scheme per app target and never offers it. `bitrig preview` launches
-  where the user's preview is; to see another device, `bitrig build` and
-  `bitrig run … -destination id=builtin/ipad`.
+  scheme per app target and never offers it.
+- **From a worktree, `bitrig build` then `bitrig run`.** `bitrig preview`
+  builds only the folder the session is open on, and refuses to run in
+  another copy of the project. In the worktree, run `bitrig build
+  -destination 'generic/platform=iOS Simulator'`, take the app path from
+  `builds[].apps` in its JSON, then `bitrig run <app> -destination
+  id=builtin/iphone` (or `builtin/ipad`). Finish by launching the committed
+  build, so the simulator the user looks at shows the branch.
 - **In a plain terminal**, `just build` then launch in
   demo mode for the Mac; `just ios-run` and `just ios-test` for iOS. The
   `verify` skill holds that loop and the AX caveats; the `capture` skill
@@ -133,13 +138,12 @@ demo-mode launch.
 - Feature work in a worktree under `~/worktrees/moment-tally/<branch>`.
   The capture pipeline writes README assets into the tree it runs from and
   needs its own worktree too.
-- **Bitrig is the exception.** Bitrig loads a project from one directory,
-  and a new worktree per branch means a reload of the project per branch.
-  So it stays opened on one standing directory,
-  `~/worktrees/moment-tally/bitrig-branch` (the primary checkout is
-  `~/oss/moment-tally`), and a session there switches branches in place:
-  `git fetch`, then `git switch -c issue-<n> origin/main`. The directory
-  name is not a branch name; it can sit on a detached HEAD between tasks.
+- **Bitrig sessions follow the same rule.** A session opens on the primary
+  checkout (`~/oss/moment-tally`), which stays on `main`, and works in the
+  branch's worktree: `git fetch`, then `git worktree add
+  ~/worktrees/moment-tally/issue-<n> -b issue-<n> origin/main`. Register
+  the branch with Bitrig's `track_branch` tool, so its changes show beside
+  the conversation. "Verifying UI work" above has the build commands.
 - Licensed brand fonts never enter this repo (it mirrors publicly); they
   inject at build time from `~/.sfi/brand-assets/fonts` on both platforms.
 
