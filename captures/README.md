@@ -28,7 +28,7 @@ shot's `scene` says what its platform's frame adds.
 | 2 — In your own words | `marks` | `ios-marks` | `label-review` |
 | 3 — Your calendar builds itself | `calendar-week` | `ios-calendar` | `calendar` |
 | 4 — The time adds up | `history-30d` | `ios-history` | `history` |
-| 5 — One app, every device | `launcher` | `ios-launcher`, `ios-launcher-landscape` | `launcher` |
+| 5 — One app, every device | `launcher` | `ios-launcher` | `launcher` |
 
 `log` (`ios-log`, `log`), `tallies` (`label-sets`) and `settings`
 (`settings`) are scenes too, for the README and the website; they are not
@@ -105,5 +105,9 @@ frame.
 
 The devices are the App Store Connect screenshot groups: the newest Pro Max
 iPhone (1320×2868, covers every iPhone) and the 13-inch iPad Pro
-(2064×2752 portrait, 2752×2064 landscape). Look at the first raw of a new Xcode's simulators before a
+(2064×2752 portrait, 2752×2064 landscape). The iPad is two keys of the
+`devices` map, `ipad` and `ipad-landscape`, the same simulator shot
+upright and turned: the store takes a set per orientation, and the loop
+files raws and renditions by key, so a landscape-only round is
+`MT_DEVICES=ipad-landscape just ios-stills`. Look at the first raw of a new Xcode's simulators before a
 batch — the sizes follow the device types.

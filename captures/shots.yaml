@@ -70,12 +70,19 @@
 # These are the App Store Connect screenshot groups: the newest Pro Max
 # iPhone makes the 1320×2868 "large Dynamic Island" set that covers every
 # iPhone, the 13-inch iPad Pro the 2064×2752 iPad set. simctl names.
+#
+# The iPad appears twice, once per orientation: App Store Connect takes a
+# portrait and a landscape set for the 13-inch group, and the loop keys its
+# raws and renditions by this map's key, so `ipad-landscape` is the same
+# simulator turned (its `orientation` applies to every shot that lists it)
+# and lands in its own captures/raw/ios/ipad-landscape/ and
+# captures/appstore/ios/ipad-landscape/. The storyboard composes its panels
+# around the portrait frames; the landscape set ships as the second iPad
+# set of the store listing.
 devices:
-  iphone: { simulator: "iPhone 18 Pro Max" }
-  # `orientation: landscape` here would turn every iPad shot that does not
-  # say otherwise; the storyboard composes beats 1–4 around portrait iPad
-  # frames, so only beat 5's shot asks for landscape, on itself.
-  ipad:   { simulator: "iPad Pro 13-inch (M5)" }
+  iphone:         { simulator: "iPhone 18 Pro Max" }
+  ipad:           { simulator: "iPad Pro 13-inch (M5)" }
+  ipad-landscape: { simulator: "iPad Pro 13-inch (M5)", orientation: landscape }
 
 shots:
   # --- Mac. The stills with an `env` are the storyboard's beats, staged
@@ -295,7 +302,7 @@ shots:
     platform: ios
     kind: still
     surface: iPhone/iPad launcher, quick-mark panel open
-    devices: [iphone, ipad]
+    devices: [iphone, ipad, ipad-landscape]
     env: { MOMENTTALLY_DEMO_SCENE: launcher-panel }
     scene: |
       Beat 1, "Mark the moment". The launcher with the seed's running
@@ -303,52 +310,42 @@ shots:
       quick-mark panel lifted over the grid: its repo:/issue: chips and
       the +planning / +review / +debugging type chips. The other cards
       (Client Rebrand, Menu Shoot, Cooking, Wellness, Reading, Writing…)
-      in their card colors around it. On the iPad the split root in
-      portrait: the grid above the Log pane.
+      in their card colors around it. On the iPad the split root: the
+      grid above the Log pane in portrait, beside it in landscape.
     outputs:
       - { to: appstore, device: iphone, path: captures/appstore/ios/iphone/launcher-panel.png, format: png }
       - { to: appstore, device: iphone, path: captures/appstore/ios/iphone/launcher-panel-light.png, format: png, theme: light }
       - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/launcher-panel.png, format: png }
       - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/launcher-panel-light.png, format: png, theme: light }
+      - { to: appstore, device: ipad-landscape, path: captures/appstore/ios/ipad-landscape/launcher-panel.png, format: png }
+      - { to: appstore, device: ipad-landscape, path: captures/appstore/ios/ipad-landscape/launcher-panel-light.png, format: png, theme: light }
 
   - id: ios-launcher
     platform: ios
     kind: still
     surface: iPhone/iPad launcher
-    devices: [iphone, ipad]
+    devices: [iphone, ipad, ipad-landscape]
     env: { MOMENTTALLY_DEMO_SCENE: launcher }
     scene: |
       The launcher as it comes up: the running Client Rebrand timer, the
-      full card grid, no panel. The iPhone half of beat 5 ("one app,
-      every device") and the fallback for beat 1.
+      full card grid, no panel. Beat 5 ("one app, every device"): the
+      iPhone half, and the iPad half on `ipad-landscape` — the split root
+      in landscape, launcher column with the running timer beside the Log
+      pane on today's seeded moments, the same running timer as the iPhone
+      and Mac shots taken the same day. Also the fallback for beat 1.
     outputs:
       - { to: appstore, device: iphone, path: captures/appstore/ios/iphone/launcher.png, format: png }
       - { to: appstore, device: iphone, path: captures/appstore/ios/iphone/launcher-light.png, format: png, theme: light }
       - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/launcher.png, format: png }
       - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/launcher-light.png, format: png, theme: light }
-
-  - id: ios-launcher-landscape
-    platform: ios
-    kind: still
-    surface: iPad split root, landscape
-    devices: [ipad]
-    orientation: landscape
-    env: { MOMENTTALLY_DEMO_SCENE: launcher }
-    scene: |
-      The iPad half of beat 5: the split root in landscape — launcher
-      column with the running timer beside the Log pane on today's
-      seeded moments. Same running timer as the iPhone and Mac shots
-      taken the same day. The loop turns the simulator for this shot
-      and back for the next portrait one (see `orientation` above).
-    outputs:
-      - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/launcher-landscape.png, format: png }
-      - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/launcher-landscape-light.png, format: png, theme: light }
+      - { to: appstore, device: ipad-landscape, path: captures/appstore/ios/ipad-landscape/launcher.png, format: png }
+      - { to: appstore, device: ipad-landscape, path: captures/appstore/ios/ipad-landscape/launcher-light.png, format: png, theme: light }
 
   - id: ios-log
     platform: ios
     kind: still
     surface: iPhone Log tab / iPad Log pane
-    devices: [iphone, ipad]
+    devices: [iphone, ipad, ipad-landscape]
     env: { MOMENTTALLY_DEMO_SCENE: log }
     scene: |
       The Log on the most recent full seeded week: days of spans with
@@ -359,12 +356,14 @@ shots:
       - { to: appstore, device: iphone, path: captures/appstore/ios/iphone/log-light.png, format: png, theme: light }
       - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/log.png, format: png }
       - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/log-light.png, format: png, theme: light }
+      - { to: appstore, device: ipad-landscape, path: captures/appstore/ios/ipad-landscape/log.png, format: png }
+      - { to: appstore, device: ipad-landscape, path: captures/appstore/ios/ipad-landscape/log-light.png, format: png, theme: light }
 
   - id: ios-calendar
     platform: ios
     kind: still
     surface: iPhone Calendar tab / iPad Calendar canvas
-    devices: [iphone, ipad]
+    devices: [iphone, ipad, ipad-landscape]
     env: { MOMENTTALLY_DEMO_SCENE: calendar-week }
     scene: |
       Beat 3, "Your calendar builds itself". Week mode on the most recent
@@ -375,12 +374,14 @@ shots:
       - { to: appstore, device: iphone, path: captures/appstore/ios/iphone/calendar-light.png, format: png, theme: light }
       - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/calendar.png, format: png }
       - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/calendar-light.png, format: png, theme: light }
+      - { to: appstore, device: ipad-landscape, path: captures/appstore/ios/ipad-landscape/calendar.png, format: png }
+      - { to: appstore, device: ipad-landscape, path: captures/appstore/ios/ipad-landscape/calendar-light.png, format: png, theme: light }
 
   - id: ios-history
     platform: ios
     kind: still
     surface: iPhone History tab / iPad History canvas
-    devices: [iphone, ipad]
+    devices: [iphone, ipad, ipad-landscape]
     env: { MOMENTTALLY_DEMO_SCENE: history-30d }
     scene: |
       Beat 4, "The time adds up". Range Last 30 days; two breakdown rows,
@@ -391,12 +392,14 @@ shots:
       - { to: appstore, device: iphone, path: captures/appstore/ios/iphone/history-light.png, format: png, theme: light }
       - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/history.png, format: png }
       - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/history-light.png, format: png, theme: light }
+      - { to: appstore, device: ipad-landscape, path: captures/appstore/ios/ipad-landscape/history.png, format: png }
+      - { to: appstore, device: ipad-landscape, path: captures/appstore/ios/ipad-landscape/history-light.png, format: png, theme: light }
 
   - id: ios-marks
     platform: ios
     kind: still
     surface: iPhone Marks (under History) / iPad Marks canvas
-    devices: [iphone, ipad]
+    devices: [iphone, ipad, ipad-landscape]
     env: { MOMENTTALLY_DEMO_SCENE: marks }
     scene: |
       Beat 2, "In your own words". The chip overview (#424): one row per
@@ -407,3 +410,5 @@ shots:
       - { to: appstore, device: iphone, path: captures/appstore/ios/iphone/marks-light.png, format: png, theme: light }
       - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/marks.png, format: png }
       - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/marks-light.png, format: png, theme: light }
+      - { to: appstore, device: ipad-landscape, path: captures/appstore/ios/ipad-landscape/marks.png, format: png }
+      - { to: appstore, device: ipad-landscape, path: captures/appstore/ios/ipad-landscape/marks-light.png, format: png, theme: light }

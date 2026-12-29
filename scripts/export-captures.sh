@@ -79,11 +79,13 @@ partial=0
 while IFS='|' read -r id path to device; do
     src="$(staged "$to" "$device" "$path")"
     [[ -f "$src" ]] || { partial=1; continue; }
-    # A shot counts as exported only if ALL its renditions are present.
+    # A shot counts as exported only if ALL its renditions are present —
+    # per device for an iOS shot, since the devices are shot in rounds of
+    # their own (MT_DEVICES) and one round must not wait for the others.
     while IFS='|' read -r pto pdevice ppath; do
         [[ -f "$(staged "$pto" "$pdevice" "$ppath")" ]] || continue 2
-    done < <(jq -r --arg id "$id" \
-            '.shots[] | select(.id==$id) | .outputs[] | [.to, (.device // ""), .path] | join("|")' <<<"$SHOTS_JSON")
+    done < <(jq -r --arg id "$id" --arg device "$device" \
+            '.shots[] | select(.id==$id) | .outputs[] | select((.device // "") == $device) | [.to, (.device // ""), .path] | join("|")' <<<"$SHOTS_JSON")
     case "$to" in
         readme|appstore) dest="$ROOT/$path" ;;
         website)         dest="$WEBSITE/$path" ;;

@@ -211,11 +211,26 @@ hub_attach() { # <udid> <simulator name>
 
 # Turn the device: the shot's window to the front, then the Orientation
 # submenu. Confirmed off a frame, since the menu click returns before the
-# device has turned.
+# device has turned — and picked again when the frame has not turned
+# after 10 s: right after DeviceHub attaches, its window is up before the
+# device is wired to the Device menu, and the first click lands on a menu
+# that moves nothing (2026-12-29: one click, 20 s, no turn; the same
+# click by hand a minute later turned the device in under 2 s).
 set_orientation() { # <udid> <simulator name> <portrait|landscape>
-    local udid="$1" name="$2" want="$3" item="Portrait" deadline
+    local udid="$1" name="$2" want="$3" item="Portrait" attempt
     [[ "$want" == landscape ]] && item="Landscape Left"
     hub_attach "$udid" "$name" || return 1
+    for attempt in 1 2 3; do
+        pick_orientation "$name" "$item" || return 1
+        wait_for_orientation "$udid" "$want" 10 && return 0
+        (( attempt < 3 )) && echo "    the frame is still not $want 10 s after the menu pick — picking again" >&2
+    done
+    echo "    the frame is still not $want after three menu picks" >&2
+    return 1
+}
+
+pick_orientation() { # <simulator name> <menu item>
+    local name="$1" item="$2"
     osascript >/dev/null 2>&1 <<APPLESCRIPT || { echo "    could not pick Device › Orientation › $item in DeviceHub (Accessibility grant? GUI session?)" >&2; return 1; }
 tell application "System Events" to tell process "DeviceHub"
     -- The Device menu acts on the key device window: DeviceHub must be
@@ -227,14 +242,16 @@ tell application "System Events" to tell process "DeviceHub"
     click menu item "$item" of menu 1 of menu item "Orientation" of menu "Device" of menu bar 1
 end tell
 APPLESCRIPT
-    deadline=$(( $(date +%s) + 20 ))
+}
+
+wait_for_orientation() { # <udid> <portrait|landscape> <seconds>
+    local udid="$1" want="$2" deadline=$(( $(date +%s) + $3 ))
     while (( $(date +%s) < deadline )); do
         sleep 2
         # The framebuffer turns before the rotation animation ends; give
         # SpringBoard a beat so the first launch is not shot mid-turn.
         [[ "$(frame_orientation "$udid")" == "$want" ]] && { sleep 2; return 0; }
     done
-    echo "    the frame is still not $want 20 s after the menu pick" >&2
     return 1
 }
 
