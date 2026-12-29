@@ -94,6 +94,11 @@ package enum DemoScene: String, CaseIterable, Sendable {
     case history30d = "history-30d"
     /// The Mark Review's first screen.
     case marks
+    /// The Tallies editor on its first tally. Not a storyboard beat: the
+    /// website and the Mac App Store set show it.
+    case tallies
+    /// The Settings section, demo banner up. Not a beat either.
+    case settings
 }
 
 // MARK: - Demo store

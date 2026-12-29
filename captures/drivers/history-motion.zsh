@@ -2,9 +2,9 @@
 # History tab recording (~25s): side-by-side type×project -> in Groups ->
 # type×client -> meeting×client. Beats verified 2026-08-13.
 #
-# Precondition: app running, History tab staged by stills.zsh (Last 30 days,
-# type vs project, Count marks Separately). This script re-asserts that state,
-# records, then restores it. Run: captures/drivers/history-motion.zsh [out.mov]
+# Precondition: app running, onboarding skipped. This script asserts its own
+# state (Last 30 days, type vs project, Count marks Separately), records,
+# then restores it. Run: captures/drivers/history-motion.zsh [out.mov]
 set -e
 source "${0:a:h}/lib.zsh"
 OUT=${1:-$REPO_ROOT/captures/raw/history-motion.mov}

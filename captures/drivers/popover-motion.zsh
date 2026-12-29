@@ -18,8 +18,7 @@ set -e
 source "${0:a:h}/lib.zsh"
 WALL_PLIST=~/Library/Application\ Support/com.apple.wallpaper/Store/Index.plist
 
-# toggle_popover / help_point / stop_all_timers live in lib.zsh (shared with
-# stills.zsh since the launcher stills need an idle state too).
+# toggle_popover / help_point / stop_all_timers live in lib.zsh.
 popover_geom() { # -> PX PY PW PH  (popover = the untitled window)
   read PX PY PW PH < <("$(helper winlist)" "$APP" | awk -F'|' '$3=="" {print $4; exit}' | tr ',' ' ')
 }

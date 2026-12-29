@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import MomentTallyKit
+import MomentTallyCore
 
 /// The Mac shell's own observable models — auto-update and Start at Login
 /// are app-shell concerns with no iOS analogue, so they live beside
@@ -59,6 +60,14 @@ struct MomentTallyApp: App {
             .task {
                 appDelegate.model = model
                 MacShell.dockPresence.attach(defaults: model.defaults)
+                // A capture scene (#425) opens the window on its section
+                // before the first frame, and never under the tour: the
+                // scene is the frame. Same seam as the iOS root.
+                if let scene = DemoMode.scene {
+                    model.history.stage(scene)
+                    SettingsWindowManager.shared.show(model: model, tab: scene.section)
+                    return
+                }
                 OnboardingWindowManager.shared.showIfNeeded(model: model)
             }
         }

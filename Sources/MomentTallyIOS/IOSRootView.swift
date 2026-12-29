@@ -297,13 +297,7 @@ public struct MomentTallyRootView: View {
     /// landscape frame is the simulator's to turn.
     private func stage(_ scene: DemoScene) {
         model.history.stage(scene)
-        switch scene {
-        case .launcher, .launcherPanel: open(.launcher)
-        case .log: open(.log)
-        case .calendarWeek: open(.calendar)
-        case .history30d: open(.history)
-        case .marks: open(.review)
-        }
+        open(scene.section)
     }
 
     /// Show a section sheet, closing the moment sheet first if it is up.

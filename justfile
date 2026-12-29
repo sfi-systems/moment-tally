@@ -227,6 +227,13 @@ ios-upload:
 ios-stills *shots:
   captures/drivers/ios-stills.sh {{shots}}
 
+# The Mac stills of captures/shots.yaml that carry an `env`, staged by the
+# app and read off the window (captures/drivers/mac-stills.sh). Needs
+# `just build`, a 2x display, and the Screen Recording grant on the
+# terminal; MT_DRY_RUN=1 prints the plan.
+mac-stills *shots:
+  captures/drivers/mac-stills.sh {{shots}}
+
 # /capture skill's job (a capture host, 2x display) — see captures/README.md.
 # Deps: brew install yq jq ffmpeg webp
 process-captures:

@@ -11,22 +11,32 @@
 #   id        stable slug; raw capture is captures/raw/<id>.png (still)
 #             or captures/raw/<id>.mov (recording). For platform: ios the
 #             raw is captures/raw/ios/<device>/<id>.png, one per device.
-#   platform  mac (default) | ios. Mac shots are driven on the capture
-#             host's display (captures/drivers/*.zsh, AX + screencapture).
-#             iOS shots are staged by the app itself (#425): the loop
-#             captures/drivers/ios-stills.sh boots each simulator in
-#             `devices`, launches in demo mode with the shot's `env`, and
-#             takes `simctl io screenshot` — headless, no driver.
+#   platform  mac (default) | ios. A still with an `env` is staged by the
+#             app itself (#425): launched in demo mode with that
+#             environment, it opens on the scene before its first frame,
+#             and a loop reads the frame — captures/drivers/ios-stills.sh
+#             boots each simulator in `devices` and takes `simctl io
+#             screenshot`; captures/drivers/mac-stills.sh launches the Mac
+#             build and takes a window-ID `screencapture`. Neither drives
+#             a pointer. A Mac still without an `env` (the popover, which
+#             only a click on the status item opens) and every recording
+#             are driven on the capture host's display
+#             (captures/drivers/*.zsh, AX + screencapture).
 #   devices   ios only: keys of the top-level `devices` map to shoot.
-#   env       ios only: launch environment, on top of the demo variables
-#             the loop always sets (MOMENTTALLY_DEMO, _DEMO_ONBOARDED).
+#   env       launch environment, on top of the demo variables the loops
+#             always set (MOMENTTALLY_DEMO, _DEMO_ONBOARDED).
 #             MOMENTTALLY_DEMO_SCENE names the DemoScene the app stages;
-#             MOMENTTALLY_DEMO_CARD the card launcher-panel opens.
-#   orientation  ios only, `landscape`: the simulator must be turned first
-#             (Device Hub › Device › Rotate, or Bitrig's orientation
-#             setting) — an iPad app that supports every orientation
-#             follows the device, so the app cannot turn itself. The loop
-#             shoots it anyway and warns when the frame came out portrait.
+#             MOMENTTALLY_DEMO_CARD the card launcher-panel opens. The
+#             scenes are the storyboard's beats, so a Mac shot and an iOS
+#             shot of one beat carry the same scene variable.
+#   orientation  ios only, `landscape` | `portrait`: an iPad app that
+#             supports every orientation follows the device, so the loop
+#             turns the simulator before the shot — DeviceHub's Device ›
+#             Orientation menu, driven with System Events (that step needs
+#             the Accessibility grant on the terminal; see ios-stills.sh) —
+#             and warns when the frame still came out the other way. Unset,
+#             the device's `orientation` in the `devices` map applies, and
+#             then portrait.
 #   kind      still | recording
 #   surface   which app surface this shows
 #   scene     what must be visible — the contract a re-capture has to meet.
@@ -62,9 +72,18 @@
 # iPhone, the 13-inch iPad Pro the 2064×2752 iPad set. simctl names.
 devices:
   iphone: { simulator: "iPhone 18 Pro Max" }
+  # `orientation: landscape` here would turn every iPad shot that does not
+  # say otherwise; the storyboard composes beats 1–4 around portrait iPad
+  # frames, so only beat 5's shot asks for landscape, on itself.
   ipad:   { simulator: "iPad Pro 13-inch (M5)" }
 
 shots:
+  # --- Mac. The stills with an `env` are the storyboard's beats, staged
+  # by DemoScene like the iOS set below and shot by mac-stills.sh; the
+  # popover is the one driven still (popover-motion.zsh still), since only
+  # a click on the status item opens it. Dark is the canonical theme and
+  # every still ships both.
+
   - id: popover
     kind: still
     surface: menu-bar popover
@@ -107,19 +126,36 @@ shots:
     outputs:
       - { to: website, path: static/screenshots/onboarding.mp4, format: mp4, width: 1400 }
 
+  - id: launcher-panel
+    kind: still
+    surface: window / Launcher tab, quick-mark panel open
+    env: { MOMENTTALLY_DEMO_SCENE: launcher-panel }
+    scene: |
+      Beat 1, "Mark the moment", on the Mac. The Launcher tab with the
+      seed's running Client Rebrand timer as a row above the grid and
+      Side Project's quick-mark panel floating over its card: the
+      repo:/issue: chips and the +planning / +review / +debugging type
+      chips. The other cards (Client Rebrand, Menu Shoot, Cooking,
+      Wellness, Reading, Writing…) in their card colors around it — the
+      iOS launcher-panel shot's scene, in the window.
+    outputs:
+      - { to: appstore, path: captures/appstore/launcher-panel.png, format: png }
+      - { to: appstore, path: captures/appstore/launcher-panel-light.png, format: png, theme: light }
+
   - id: launcher
     kind: still
     surface: window / Launcher tab
+    env: { MOMENTTALLY_DEMO_SCENE: launcher }
     scene: |
-      Launcher tab of the Moment Tally window: the quick-start grid of all
-      fifteen seeded tallies (#422) — client cards (Client Rebrand, Menu
-      Shoot) and repo cards (Studio Site, Side Project) among the life
-      cards (Cooking, Wellness, Reading, Writing, Administration,
-      Language, Music Practice, Studying, Gardening, Streaming,
-      Volunteering), each with its own icon and card color, plus the
-      dashed New Tally card. No timer running: a running tally dims its
-      card behind a 35% scrim, and the seed launches with the Client
-      Rebrand timer active — stop timers first.
+      The Mac third of beat 5, "one app, every device": the Launcher tab
+      as it comes up — the running Client Rebrand timer as a row above
+      the quick-start grid of all fifteen seeded tallies (#422): client
+      cards (Client Rebrand, Menu Shoot) and repo cards (Studio Site,
+      Side Project) among the life cards (Cooking, Wellness, Reading,
+      Writing, Administration, Language, Music Practice, Studying,
+      Gardening, Streaming, Volunteering), each with its own icon and
+      card color, plus the dashed New Tally card. The same running timer
+      as the iPhone and iPad shots taken the same day.
     outputs:
       - { to: appstore, path: captures/appstore/launcher.png, format: png }
       - { to: appstore, path: captures/appstore/launcher-light.png, format: png, theme: light }
@@ -138,11 +174,13 @@ shots:
   - id: label-sets
     kind: still
     surface: window / Tallies tab
+    env: { MOMENTTALLY_DEMO_SCENE: tallies }
     scene: |
-      Tallies tab: the fifteen seeded tallies in the sidebar (Client
-      Rebrand first) with Client Rebrand selected — card preview, marks
-      editor, and its value-less `deliverable` mark shown with an empty
-      value field.
+      Tallies tab as it opens: the fifteen seeded tallies in the sidebar
+      (Client Rebrand first) with Client Rebrand selected — card preview,
+      marks editor, and its value-less `deliverable` mark shown with an
+      empty value field. Not a storyboard beat; the website and the Mac
+      App Store set use it.
     outputs:
       - { to: website, path: static/screenshots/label-sets.webp, format: webp }
       - { to: website, path: static/screenshots/label-sets-light.webp, format: webp, theme: light }
@@ -152,11 +190,13 @@ shots:
   - id: log
     kind: still
     surface: window / Log tab
+    env: { MOMENTTALLY_DEMO_SCENE: log }
     scene: |
-      Log tab on the most recent full seeded week — navigate to the previous
-      week when the current week has just begun (a Sunday capture shows one
-      thin partial day). Several full days of spans with labels and notes
-      visible.
+      Log tab on the most recent full seeded week (the scene steps the
+      week navigator back once, so a capture early in a week never shows
+      one thin partial day): several full days of spans with their mark
+      chips and notes. Not a storyboard beat; the README and website use
+      it.
     outputs:
       - { to: website, path: static/screenshots/log.webp, format: webp }
       - { to: website, path: static/screenshots/log-light.webp, format: webp, theme: light }
@@ -167,11 +207,11 @@ shots:
   - id: calendar
     kind: still
     surface: window / Calendar tab
+    env: { MOMENTTALLY_DEMO_SCENE: calendar-week }
     scene: |
-      Calendar tab, week view of the most recent full seeded week (same
-      navigate-back rule as the log shot; note the week navigator state is
-      shared across tabs), showing the seeded spans as colored blocks across
-      several days — include the side-by-side overlap columns.
+      Beat 3, "Your calendar builds itself". Calendar tab in week mode on
+      the most recent full seeded week: the seeded spans as colored
+      blocks across the seven columns, overlapping spans side by side.
     outputs:
       - { to: website, path: static/screenshots/calendar.webp, format: webp }
       - { to: website, path: static/screenshots/calendar-light.webp, format: webp, theme: light }
@@ -181,10 +221,11 @@ shots:
   - id: history
     kind: still
     surface: window / History tab
+    env: { MOMENTTALLY_DEMO_SCENE: history-30d }
     scene: |
-      History tab showing the side-by-side comparison grouping (type vs
-      project), range Last 30 days so the seeded month shows — both donuts
-      populated, per-day bars below.
+      Beat 4, "The time adds up". History tab, range Last 30 days so the
+      seeded month shows; two breakdown rows, time by type and time by
+      client, each a donut with its legend; the per-day bars below.
     outputs:
       - { to: website, path: static/screenshots/history.webp, format: webp }
       - { to: website, path: static/screenshots/history-light.webp, format: webp, theme: light }
@@ -207,10 +248,14 @@ shots:
   - id: label-review
     kind: still
     surface: window / Marks tab
+    env: { MOMENTTALLY_DEMO_SCENE: marks }
     scene: |
-      Marks tab surfacing the demo seed's deliberate `proj:` vs
-      `project:` key drift — the `proj` key row expanded to show its lone
-      `menu-shoot` value (10×) beside the canonical `project` key.
+      Beat 2, "In your own words". The Marks tab's first screen — today
+      the key list with value counts, the seed's deliberate `proj` key a
+      row beside the canonical `project` (the drift, collapsed); #424
+      makes this screen the chip overview the storyboard draws, and this
+      shot follows it without a manifest change. The iOS marks shot's
+      scene, in the window.
     outputs:
       - { to: readme, path: readme-images/label-review.png, format: png }
       - { to: appstore, path: captures/appstore/label-review.png, format: png }
@@ -231,10 +276,11 @@ shots:
   - id: settings
     kind: still
     surface: window / Settings tab
+    env: { MOMENTTALLY_DEMO_SCENE: settings }
     scene: |
       Settings tab in demo mode: the "Demo mode" banner in the Storage
       section (with the Export-as-JSON row), plus the Menu and Launcher
-      sections.
+      sections. Not a storyboard beat.
     outputs:
       - { to: website, path: static/screenshots/settings.webp, format: webp }
       - { to: website, path: static/screenshots/settings-light.webp, format: webp, theme: light }
@@ -292,9 +338,8 @@ shots:
       The iPad half of beat 5: the split root in landscape — launcher
       column with the running timer beside the Log pane on today's
       seeded moments. Same running timer as the iPhone and Mac shots
-      taken the same day. Turn the simulator before the batch (see
-      `orientation` above) and keep it booted (MT_KEEP_BOOTED=1), or
-      re-take this one shot after turning it.
+      taken the same day. The loop turns the simulator for this shot
+      and back for the next portrait one (see `orientation` above).
     outputs:
       - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/launcher-landscape.png, format: png }
       - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/launcher-landscape-light.png, format: png, theme: light }

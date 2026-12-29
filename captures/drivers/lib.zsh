@@ -48,7 +48,8 @@ rtype() { cliclick -w 85 "t:$1"; }
 # Menu type-select on an already-open NSMenu (longest-name wins prefix races).
 menu_pick() { sleep 0.6; cliclick -w 100 "t:$1"; sleep 0.3; key_return; }
 
-# Popover driving (shared by stills.zsh and popover-motion.zsh). The popover
+# Popover driving (popover-motion.zsh; the other stills are staged by the
+# app, see mac-stills.sh). The popover
 # resolves as window 1 while open, even with the main window on screen.
 toggle_popover() { ax 'click menu bar item 1 of menu bar 2' >/dev/null; sleep 1.2; }
 

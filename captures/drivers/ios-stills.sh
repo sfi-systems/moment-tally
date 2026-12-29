@@ -13,8 +13,21 @@
 #                              macmini draws its first frame after 3–8 s and loads data after
 #   MT_MAX_WAIT=40             seconds after that to wait for the frame to stop changing
 #   MT_APP=<path>              the built .app (default: the worktree's ios-dd product)
-#   MT_KEEP_BOOTED=1           leave the simulators booted afterwards
+#   MT_KEEP_BOOTED=1           leave the simulators booted afterwards (and DeviceHub open: quitting it
+#                              shuts every device down)
+#   MT_DEVICE_HUB=<path>       DeviceHub.app (default: the selected Xcode's)
 #   MT_DRY_RUN=1               print the plan (device, theme, shot, env, file); touch nothing
+#
+# Orientation is the one thing the app cannot stage — an iPad app that
+# supports every orientation follows the device, and a geometry request is
+# ignored — so a shot whose orientation (its own, or its device's default
+# in shots.yaml) is `landscape` turns the device through DeviceHub (Xcode
+# 27's Simulator.app): the loop opens the device's window there and picks
+# Device › Orientation › Landscape Left with System Events. That one step
+# needs a GUI login session and the Accessibility grant on the terminal
+# (a tmux started from Terminal.app has it; an SSH session does not). When
+# it fails the loop says so, shoots on, and warns on each portrait frame
+# that wanted landscape, as before.
 #
 # Precondition: a simulator build of the app — `just ios-build sim="<a
 # simulator xcodebuild resolves by name>"`, or, on a host where the name
@@ -32,6 +45,7 @@ APP="${MT_APP:-$ROOT/.build/ios-dd/Build/Products/Debug-iphonesimulator/Moment T
 BUNDLE=com.streetfortress.MomentTally
 SETTLE="${MT_SETTLE:-15}"
 MAX_WAIT="${MT_MAX_WAIT:-40}"
+DEVICE_HUB="${MT_DEVICE_HUB:-$(xcode-select -p)/../Applications/DeviceHub.app}"
 
 for tool in yq jq python3 ffmpeg; do
     command -v "$tool" >/dev/null || { echo "error: '$tool' not found (brew install yq jq)" >&2; exit 1; }
@@ -161,6 +175,69 @@ shutdown_all_but() { # <udid> — keep memory for the one device we drive
     | while read -r other; do [[ "$other" == "$1" ]] || xcrun simctl shutdown "$other" >/dev/null 2>&1 || true; done
 }
 
+png_size() { python3 -I -c 'import struct,sys; d=open(sys.argv[1],"rb").read(24); print("%dx%d" % struct.unpack(">II", d[16:24]))' "$1"; }
+
+# The orientation a shot wants on a device: its own, else the device's
+# default in shots.yaml, else portrait.
+shot_orientation() { # <id> <device key>
+    jq -r --arg id "$1" --arg d "$2" \
+        '(.shots[] | select(.id == $id) | .orientation) // .devices[$d].orientation // "portrait"' <<<"$SHOTS_JSON"
+}
+
+# The orientation the device is in, read off one frame.
+frame_orientation() { # <udid> -> portrait|landscape
+    local f size
+    f="$(mktemp -t mtshot)"; mv "$f" "$f.png"; f="$f.png"
+    xcrun simctl io "$1" screenshot --type=png "$f" >/dev/null 2>&1
+    size="$(png_size "$f")"; rm -f "$f"
+    if (( ${size%x*} < ${size#*x} )); then echo portrait; else echo landscape; fi
+}
+
+# Show the device in DeviceHub, once per device. The app stays open for the
+# rest of the batch: quitting it shuts every device down.
+HUB_STARTED=""
+hub_attach() { # <udid> <simulator name>
+    [[ -d "$DEVICE_HUB" ]] || { echo "    no DeviceHub.app at $DEVICE_HUB (MT_DEVICE_HUB)" >&2; return 1; }
+    pgrep -x DeviceHub >/dev/null || HUB_STARTED=1
+    open -a "$DEVICE_HUB" --args -CurrentDeviceUDID "$1" || return 1
+    local deadline=$(( $(date +%s) + 30 ))
+    while (( $(date +%s) < deadline )); do
+        sleep 1
+        osascript -e "tell application \"System Events\" to tell process \"DeviceHub\" to exists (first window whose name begins with \"$2\")" 2>/dev/null | grep -q true && return 0
+    done
+    echo "    DeviceHub shows no window for $2" >&2
+    return 1
+}
+
+# Turn the device: the shot's window to the front, then the Orientation
+# submenu. Confirmed off a frame, since the menu click returns before the
+# device has turned.
+set_orientation() { # <udid> <simulator name> <portrait|landscape>
+    local udid="$1" name="$2" want="$3" item="Portrait" deadline
+    [[ "$want" == landscape ]] && item="Landscape Left"
+    hub_attach "$udid" "$name" || return 1
+    osascript >/dev/null 2>&1 <<APPLESCRIPT || { echo "    could not pick Device › Orientation › $item in DeviceHub (Accessibility grant? GUI session?)" >&2; return 1; }
+tell application "System Events" to tell process "DeviceHub"
+    -- The Device menu acts on the key device window: DeviceHub must be
+    -- frontmost and the window focused, or the click lands and turns
+    -- nothing (an AXRaise alone is not enough).
+    set frontmost to true
+    set focused of (first window whose name begins with "$name") to true
+    delay 0.5
+    click menu item "$item" of menu 1 of menu item "Orientation" of menu "Device" of menu bar 1
+end tell
+APPLESCRIPT
+    deadline=$(( $(date +%s) + 20 ))
+    while (( $(date +%s) < deadline )); do
+        sleep 2
+        # The framebuffer turns before the rotation animation ends; give
+        # SpringBoard a beat so the first launch is not shot mid-turn.
+        [[ "$(frame_orientation "$udid")" == "$want" ]] && { sleep 2; return 0; }
+    done
+    echo "    the frame is still not $want 20 s after the menu pick" >&2
+    return 1
+}
+
 taken=0
 for device in "${DEVICES[@]}"; do
     name="$(jq -r --arg d "$device" '.devices[$d].simulator // empty' <<<"$SHOTS_JSON")"
@@ -172,7 +249,7 @@ for device in "${DEVICES[@]}"; do
                 jq -e --arg id "$id" --arg d "$device" '.shots[] | select(.id == $id) | .devices | index($d)' <<<"$SHOTS_JSON" >/dev/null || continue
                 suffix=""; [[ "$theme" == light ]] && suffix="-light"
                 envs="$(jq -r --arg id "$id" '.shots[] | select(.id == $id) | .env // {} | to_entries | map("\(.key)=\(.value)") | join(" ")' <<<"$SHOTS_JSON")"
-                echo "  $theme  $id  [$envs]  → captures/raw/ios/$device/${id#ios-}$suffix.png"
+                echo "  $theme  $id  $(shot_orientation "$id" "$device")  [$envs]  → captures/raw/ios/$device/${id#ios-}$suffix.png"
             done < <(shot_ids)
         done
         continue
@@ -190,12 +267,27 @@ for device in "${DEVICES[@]}"; do
         --cellularMode active --cellularBars 4 --operatorName "" \
         --batteryState charged --batteryLevel 100
     mkdir -p "$RAW/$device"
+    current="$(frame_orientation "$udid")"   # a fresh boot is portrait; a kept one may not be
+    turn_failed=""
     for theme in "${THEMES[@]}"; do
         xcrun simctl ui "$udid" appearance "$theme"
         suffix=""; [[ "$theme" == light ]] && suffix="-light"
+        # Portrait shots, then landscape: one turn per theme at most, made
+        # only when a shot needs it. A failed turn is reported once; the
+        # per-frame warning below still marks what came out wrong.
+        for orientation in portrait landscape; do
         while read -r id; do
-            # Only shots that list this device.
+            # Only shots that list this device, in this pass's orientation.
             jq -e --arg id "$id" --arg d "$device" '.shots[] | select(.id == $id) | .devices | index($d)' <<<"$SHOTS_JSON" >/dev/null || continue
+            [[ "$(shot_orientation "$id" "$device")" == "$orientation" ]] || continue
+            if [[ "$current" != "$orientation" && -z "$turn_failed" ]]; then
+                if set_orientation "$udid" "$name" "$orientation"; then
+                    current="$orientation"
+                else
+                    turn_failed=1
+                    echo "    shooting $device in $current — turn it by hand (DeviceHub › Device › Orientation) and re-take" >&2
+                fi
+            fi
             # The launch environment: the demo pair plus the shot's env, as
             # SIMCTL_CHILD_* so simctl passes them into the app's process.
             env_args=(SIMCTL_CHILD_MOMENTTALLY_DEMO=1 SIMCTL_CHILD_MOMENTTALLY_DEMO_ONBOARDED=1)
@@ -210,17 +302,32 @@ for device in "${DEVICES[@]}"; do
                 capture_when_stable "$udid" "$out" && break
                 (( attempt == 1 )) && echo "    retrying $id" >&2
             done
-            size="$(python3 -I -c 'import struct,sys; d=open(sys.argv[1],"rb").read(24); print("%dx%d" % struct.unpack(">II", d[16:24]))' "$out")"
+            size="$(png_size "$out")"
             echo "  $theme  $id  $size  → ${out#$ROOT/}"
-            if [[ "$(jq -r --arg id "$id" '.shots[] | select(.id == $id) | .orientation // "portrait"' <<<"$SHOTS_JSON")" == landscape \
-               && "${size%x*}" -lt "${size#*x}" ]]; then
-                echo "    warning: $id wants landscape but the frame is portrait — turn the simulator (Device Hub › Device › Rotate) and re-take" >&2
+            if [[ "$orientation" == landscape && "${size%x*}" -lt "${size#*x}" ]]; then
+                echo "    warning: $id wants landscape but the frame is portrait — turn the simulator (DeviceHub › Device › Orientation) and re-take" >&2
+            elif [[ "$orientation" == portrait && "${size%x*}" -gt "${size#*x}" ]]; then
+                echo "    warning: $id wants portrait but the frame is landscape — turn the simulator back and re-take" >&2
             fi
             taken=$((taken + 1))
         done < <(shot_ids)
+        done
     done
     xcrun simctl terminate "$udid" "$BUNDLE" >/dev/null 2>&1 || true
     xcrun simctl status_bar "$udid" clear >/dev/null 2>&1 || true
-    [[ -n "${MT_KEEP_BOOTED:-}" ]] || xcrun simctl shutdown "$udid" >/dev/null
+    if [[ -n "${MT_KEEP_BOOTED:-}" ]]; then
+        # A kept device goes back to portrait, so the next batch (or a
+        # Bitrig session) finds it as it expects.
+        [[ "$current" == portrait ]] || set_orientation "$udid" "$name" portrait || true
+    else
+        xcrun simctl shutdown "$udid" >/dev/null
+    fi
 done
+if [[ -n "$HUB_STARTED" ]]; then
+    if [[ -n "${MT_KEEP_BOOTED:-}" ]]; then
+        echo "    DeviceHub stays open (quitting it shuts the kept devices down)"
+    else
+        osascript -e 'tell application id "com.apple.dt.Devices" to quit' >/dev/null 2>&1 || true
+    fi
+fi
 echo "==> $taken stills in $RAW"

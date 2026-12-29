@@ -958,7 +958,7 @@ package final class HistoryModel {
         case .history30d:
             chartRange = .days30
             chartRows = [ChartBreakdown(key: "type"), ChartBreakdown(key: "client")]
-        case .launcher, .launcherPanel, .marks:
+        case .launcher, .launcherPanel, .marks, .tallies, .settings:
             break
         }
     }

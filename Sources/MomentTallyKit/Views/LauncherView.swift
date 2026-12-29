@@ -89,6 +89,15 @@ package struct LauncherView: View {
         .onChange(of: draft != nil) { _, dragging in
             if dragging { collapse() }
         }
+        // The launcher-panel capture scene (#425), as the iOS launcher
+        // stages it: the named card's quick marks open, no lift animation
+        // — a frame to shoot, not a click.
+        .task {
+            if DemoMode.scene == .launcherPanel,
+               let set = model.tagSets.first(where: { $0.name == DemoMode.sceneCard }) {
+                expandedID = set.id
+            }
+        }
     }
 
     private func collapse() {

@@ -10,24 +10,31 @@ description: Produce the canonical demo-mode screenshot/recording batch for the 
 > host, decides whether a capture is valid: `assert_2x` in `drivers/lib.zsh`
 > guards the 1x trap. **Harness
 > gate** as in verify: a Bitrig session does not run this batch.
-> `shots.yaml` carries both platforms (#425). The `platform: ios` shots are
-> not driven: `just ios-stills` (captures/drivers/ios-stills.sh) boots each
-> simulator headless, launches the app with the shot's scene variables and
-> reads the framebuffer with `simctl io screenshot`. It needs no display,
-> no Accessibility grant and no Bitrig — it is the one part of the batch a
-> Bitrig-hosted or SSH session can run.
+> `shots.yaml` carries both platforms (#425), and the stills of both are
+> staged by the app, not driven: a shot's `env` names a `DemoScene`, and
+> a loop reads the frame. `just mac-stills` (captures/drivers/mac-stills.sh)
+> launches the Mac app once per still and reads the window — it needs the
+> Screen Recording grant on the terminal, not Accessibility, and it
+> switches a 1x display to its 2x mode for the run when it has one. `just
+> ios-stills` (captures/drivers/ios-stills.sh) boots each simulator
+> headless and reads the framebuffer with `simctl io screenshot`; it needs
+> no display and no Bitrig, and Accessibility only to turn the iPad for a
+> landscape shot (through Xcode's Device Hub). The iOS loop is the one part
+> of the batch an SSH session can run.
 
 The contract is `captures/shots.yaml`: one entry per asset with the scene it
 must show and the renditions that ship. Read it first — it, not this file, is
 the source of truth for what to capture. See `captures/README.md` for the
 pipeline overview.
 
-> **Scripted choreography exists** — `captures/drivers/` holds committed,
-> window-origin-relative drivers for every shot (see its README for run
-> order and which are verified vs REHEARSE-VERIFY). Prefer running those
-> over re-deriving scenes interactively; fall back to hand-driving only
-> when a surface changed enough to break a driver, and fold fixes back
-> into the scripts. Before anything: `assert_2x` in `drivers/lib.zsh`
+> **Scripted choreography exists** — `captures/drivers/` holds the two
+> still loops and committed, window-origin-relative drivers for the
+> popover still and every recording (see its README for run order and
+> which are verified vs REHEARSE-VERIFY). Prefer running those over
+> re-deriving scenes interactively; fall back to hand-driving only when a
+> surface changed enough to break a driver, and fold fixes back into the
+> scripts — a still that needs a hand is a scene the app should stage
+> (`DemoScene`), not a driver to write. Before anything: `assert_2x` in `drivers/lib.zsh`
 > guards the 1x-display trap (Screen Sharing virtual display / native-1x
 > monitor modes) — captures must be 2x.
 
@@ -38,26 +45,31 @@ pipeline overview.
    you run from — so work from a fresh worktree branch off origin/main
    (`git worktree add ~/worktrees/moment-tally/captures-<date> -b
    captures-<date> origin/main`), never a primary checkout. There:
-   `just build` (never a bare `swift build`, #408), then launch
-   `./.build/debug/MomentTally --demo` (demo mode
-   never touches the Keychain, so the unsigned binary launches with zero
-   prompts). Quit the installed app first — see the two-instances caveat in
-   [shared/ax-driving.md](../shared/ax-driving.md).
-2. **Walk the shot list.** iOS first, since it is unattended: `just
-   ios-build sim="iPhone 18 Pro Max"`, then `just ios-stills` (dry-run it
-   once with `MT_DRY_RUN=1`); look at every raw in `captures/raw/ios/` against
-   its `scene` before moving on. Then the Mac shots: for each, stage the `scene` and capture into
+   `just build` (never a bare `swift build`, #408). Quit the installed app
+   first — see the two-instances caveat in
+   [shared/ax-driving.md](../shared/ax-driving.md). The still loops launch
+   the binary themselves, per shot; the recordings need it launched once
+   with `./.build/debug/MomentTally --demo` (demo mode never touches the
+   Keychain, so the unsigned binary launches with zero prompts).
+2. **Walk the shot list.** The stills first, since both loops are
+   unattended: `just ios-build sim="iPhone 18 Pro Max"`, then `just
+   ios-stills`; then `just mac-stills` (dry-run each once with
+   `MT_DRY_RUN=1`). Look at every raw in `captures/raw/` and
+   `captures/raw/ios/` against its `scene` before moving on — the same
+   `DemoScene` stages a beat on both platforms, so a scene that reads wrong
+   on one is wrong on both. Then the driven shots: the popover still and the
+   recordings, in the run order of `drivers/README.md`, into
    `captures/raw/` — `<id>.png` for stills, `<id>.mov` for recordings, native
    (2x retina) resolution, no scaling here. Driving and capture techniques
    (element map, window-ID stills, region recordings, all the AX caveats)
    live in [shared/ax-driving.md](../shared/ax-driving.md).
    A partial refresh is fine: capture only the shots whose surfaces changed.
    Outputs with `theme: light` need a second capture of the same scene as
-   `<id>-light.png`: flip the system appearance with
+   `<id>-light.png`; the loops take it themselves. For the popover still,
+   flip the system appearance with
    `osascript -e 'tell app "System Events" to tell appearance preferences to
    set dark mode to false'`, give the app a beat to re-render, re-stage, and
-   capture. Do all dark shots first, then the light batch in one appearance
-   flip — and flip dark mode back on when done.
+   capture — and flip dark mode back on when done.
 3. **Process:** `just process-captures` (deps: `brew install yq jq ffmpeg
    webp`). Missing raws are listed and skipped.
 4. **Export:** `just export-captures` — copies renditions into
