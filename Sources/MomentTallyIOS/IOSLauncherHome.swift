@@ -96,7 +96,16 @@ struct LauncherSurface: View {
                 }
             }
         }
-        .task { await model.refresh() }
+        .task {
+            await model.refresh()
+            // The launcher-panel capture scene (#425): the named card's
+            // quick marks open, no lift animation, no haptic — a frame to
+            // shoot, not a tap.
+            if DemoMode.scene == .launcherPanel,
+               let set = model.tagSets.first(where: { $0.name == DemoMode.sceneCard }) {
+                expandedID = set.id
+            }
+        }
         // The press reads as "grabbed" before the cards start to move.
         .sensoryFeedback(.impact(weight: .medium), trigger: arranging) { _, now in now }
         .sensoryFeedback(.start, trigger: starts)

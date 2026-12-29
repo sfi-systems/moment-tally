@@ -34,5 +34,34 @@ that capture batch reproducible instead of a per-session improvisation.
 5. Review the image diffs in both worktrees, commit and push each branch, and
    open the companion PRs (e.g. PrimeTime#102 + primetime-website#22).
 
-Future platforms (iOS) keep this contract — same shot list, different capture
-backend (XCUITest + simctl instead of AX driving).
+## The iOS batch (#425)
+
+Same shot list, a different backend. A `platform: ios` shot is not driven:
+the app stages the scene itself from its launch environment
+(`MOMENTTALLY_DEMO_SCENE`, one of `DemoScene` in
+`Sources/MomentTallyCore/DemoMode.swift`; `MOMENTTALLY_DEMO_CARD` names the
+card `launcher-panel` opens), and `simctl io screenshot` reads the
+simulator's framebuffer. No window, no Accessibility grant, no Bitrig
+session — the loop runs unattended on macmini, one simulator up at a time.
+The one thing the app cannot stage is orientation: an iPad app that
+supports every orientation follows the device, so a shot marked
+`orientation: landscape` needs the simulator turned first (Device Hub ›
+Device › Rotate, or Bitrig's orientation setting); the loop warns when
+such a frame comes out portrait.
+
+1. `just ios-build sim="iPhone 18 Pro Max"` in the capture worktree.
+2. `just ios-stills` — boots each device in `shots.yaml`'s `devices` map,
+   sets the 9:41 status bar, shoots every iOS shot dark then light, and
+   shuts the device down. `MT_DRY_RUN=1` prints the plan; shot ids,
+   `MT_DEVICES` and `MT_THEMES` narrow a re-take. Raws land in
+   `captures/raw/ios/<device>/<id>[-light].png`.
+3. `just process-captures` and `just export-captures` as above. An iOS
+   rendition is the raw's device pixels: the App Store panels are composed
+   around them in Paper (file "Moment Tally", page "Store Story Study",
+   artboard "Story Board") and exported from there at the App Store Connect
+   sizes, so nothing here resizes.
+
+The devices are the App Store Connect screenshot groups: the newest Pro Max
+iPhone (1320×2868, covers every iPhone) and the 13-inch iPad Pro
+(2064×2752). Look at the first raw of a new Xcode's simulators before a
+batch — the sizes follow the device types.

@@ -941,6 +941,28 @@ package final class HistoryModel {
         return nil
     }
 
+    // MARK: Capture scenes (#425)
+
+    /// Stage what a capture scene needs of the history views, before any of
+    /// them has loaded: the shells call this at launch. The week steps back
+    /// once because the seed's last full week is the one to show — the
+    /// current week is partial on every day but its last. The History
+    /// setup is the storyboard's: the window's time by `type`, then by
+    /// `client`, over the seeded month. Scenes that only pick a surface
+    /// stage nothing here.
+    package func stage(_ scene: DemoScene) {
+        switch scene {
+        case .log, .calendarWeek:
+            calendarSetup.mode = .week
+            goToPreviousWeek()
+        case .history30d:
+            chartRange = .days30
+            chartRows = [ChartBreakdown(key: "type"), ChartBreakdown(key: "client")]
+        case .launcher, .launcherPanel, .marks:
+            break
+        }
+    }
+
     /// Keys offered by the row pickers: `tallyKey` first while any tally
     /// exists, then every label key seen in the chart window plus every
     /// defined key, deduplicated, alphabetical.

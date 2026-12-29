@@ -219,6 +219,14 @@ ios-upload:
 
 # Process raw demo-mode captures (captures/raw/) into distributable
 # renditions in captures/out/, per captures/shots.yaml. Scene driving is the
+# The iOS stills (#425): every `platform: ios` shot in captures/shots.yaml,
+# staged by the app from its launch environment and read off each
+# simulator's framebuffer — headless, no driver. Pass shot ids to take a
+# subset; MT_DEVICES / MT_THEMES / MT_DRY_RUN narrow or rehearse. Needs an
+# `ios-build` first.
+ios-stills *shots:
+  captures/drivers/ios-stills.sh {{shots}}
+
 # /capture skill's job (a capture host, 2x display) — see captures/README.md.
 # Deps: brew install yq jq ffmpeg webp
 process-captures:

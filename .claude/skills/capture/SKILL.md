@@ -10,8 +10,12 @@ description: Produce the canonical demo-mode screenshot/recording batch for the 
 > host, decides whether a capture is valid: `assert_2x` in `drivers/lib.zsh`
 > guards the 1x trap. **Harness
 > gate** as in verify: a Bitrig session does not run this batch.
-> `shots.yaml` is Mac-app-only so far — iOS captures (simulator, `simctl io`)
-> aren't part of the canonical batch yet.
+> `shots.yaml` carries both platforms (#425). The `platform: ios` shots are
+> not driven: `just ios-stills` (captures/drivers/ios-stills.sh) boots each
+> simulator headless, launches the app with the shot's scene variables and
+> reads the framebuffer with `simctl io screenshot`. It needs no display,
+> no Accessibility grant and no Bitrig — it is the one part of the batch a
+> Bitrig-hosted or SSH session can run.
 
 The contract is `captures/shots.yaml`: one entry per asset with the scene it
 must show and the renditions that ship. Read it first — it, not this file, is
@@ -39,7 +43,10 @@ pipeline overview.
    never touches the Keychain, so the unsigned binary launches with zero
    prompts). Quit the installed app first — see the two-instances caveat in
    [shared/ax-driving.md](../shared/ax-driving.md).
-2. **Walk the shot list.** For each shot, stage the `scene` and capture into
+2. **Walk the shot list.** iOS first, since it is unattended: `just
+   ios-build sim="iPhone 18 Pro Max"`, then `just ios-stills` (dry-run it
+   once with `MT_DRY_RUN=1`); look at every raw in `captures/raw/ios/` against
+   its `scene` before moving on. Then the Mac shots: for each, stage the `scene` and capture into
    `captures/raw/` — `<id>.png` for stills, `<id>.mov` for recordings, native
    (2x retina) resolution, no scaling here. Driving and capture techniques
    (element map, window-ID stills, region recordings, all the AX caveats)

@@ -32,7 +32,11 @@ for tool in yq jq; do
 done
 [[ -d "$OUT" ]] || { echo "error: $OUT does not exist — run 'just process-captures' first" >&2; exit 1; }
 
-if [[ $# -ge 1 ]]; then
+# An iOS-only batch (#425) stages no website rendition and needs no
+# website checkout; the Mac batch does.
+if ! ls "$OUT"/website-* >/dev/null 2>&1 && [[ $# -eq 0 ]]; then
+    WEBSITE=""
+elif [[ $# -ge 1 ]]; then
     WEBSITE="$1"
 else
     REPO="${MOMENTTALLY_WEBSITE_DIR:-$HOME/moment-tally-website}"
@@ -53,22 +57,33 @@ else
     fi
 fi
 # .git is a file in worktrees, a directory in primary checkouts — test both.
-[[ -e "$WEBSITE/.git" && -d "$WEBSITE/static/screenshots" ]] \
+[[ -z "$WEBSITE" || ( -e "$WEBSITE/.git" && -d "$WEBSITE/static/screenshots" ) ]] \
     || { echo "error: '$WEBSITE' is not a moment-tally-website checkout" >&2; exit 1; }
 
-SHOTS_JSON="$(yq -o=json '.' "$SHOTS")"
+# Two tools answer to `yq`: mikefarah's (brew) takes `-o=json`, kislyuk's
+# (pip) is a jq front end and takes jq's flags.
+if yq --version 2>&1 | grep -q mikefarah; then
+    SHOTS_JSON="$(yq -o=json '.' "$SHOTS")"
+else
+    SHOTS_JSON="$(yq -c '.' "$SHOTS")"
+fi
+
+# Staged filenames are destination-prefixed, and device-prefixed for iOS
+# (#425) — the same rule as process-captures.sh; keep the two identical.
+staged() { # <to> <device-or-empty> <path>
+    if [[ -n "$2" ]]; then echo "$OUT/$1-ios-$2-$(basename "$3")"; else echo "$OUT/$1-$(basename "$3")"; fi
+}
 
 exported=()   # shot ids fully exported
 partial=0
-while IFS=$'\t' read -r id path to; do
-    # Staged filenames are destination-prefixed (see process-captures.sh).
-    src="$OUT/$to-$(basename "$path")"
+while IFS='|' read -r id path to device; do
+    src="$(staged "$to" "$device" "$path")"
     [[ -f "$src" ]] || { partial=1; continue; }
     # A shot counts as exported only if ALL its renditions are present.
-    for p in $(jq -r --arg id "$id" \
-            '.shots[] | select(.id==$id) | .outputs[] | .to + "|" + .path' <<<"$SHOTS_JSON"); do
-        [[ -f "$OUT/${p%%|*}-$(basename "${p#*|}")" ]] || continue 2
-    done
+    while IFS='|' read -r pto pdevice ppath; do
+        [[ -f "$(staged "$pto" "$pdevice" "$ppath")" ]] || continue 2
+    done < <(jq -r --arg id "$id" \
+            '.shots[] | select(.id==$id) | .outputs[] | [.to, (.device // ""), .path] | join("|")' <<<"$SHOTS_JSON")
     case "$to" in
         readme|appstore) dest="$ROOT/$path" ;;
         website)         dest="$WEBSITE/$path" ;;
@@ -78,7 +93,7 @@ while IFS=$'\t' read -r id path to; do
     cp "$src" "$dest"
     echo "  $(basename "$src") → $dest"
     exported+=("$id")
-done < <(jq -r '.shots[] | . as $s | .outputs[] | [$s.id, .path, .to] | @tsv' <<<"$SHOTS_JSON")
+done < <(jq -r '.shots[] | . as $s | .outputs[] | [$s.id, .path, .to, (.device // "")] | join("|")' <<<"$SHOTS_JSON")
 
 (( ${#exported[@]} )) || { echo "error: nothing to export — captures/out/ has no renditions" >&2; exit 1; }
 ids="$(printf '%s\n' "${exported[@]}" | awk '!seen[$0]++')"
@@ -97,6 +112,6 @@ MANIFEST="$(jq -n \
     --argjson shots "$(jq -Rn '[inputs]' <<<"$ids")" \
     '{commit: $commit, describe: $describe, captured: $captured, host: $host, shots: $shots}')"
 echo "$MANIFEST" > "$ROOT/captures/manifest.json"
-echo "$MANIFEST" > "$WEBSITE/static/screenshots/manifest.json"
+[[ -z "$WEBSITE" ]] || echo "$MANIFEST" > "$WEBSITE/static/screenshots/manifest.json"
 echo "==> manifests stamped ($(git -C "$ROOT" describe --tags --always) @ $(hostname -s))"
 echo "==> review the visual diffs, then commit here and in $WEBSITE and open the companion PRs"

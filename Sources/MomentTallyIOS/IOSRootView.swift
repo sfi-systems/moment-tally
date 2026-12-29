@@ -113,6 +113,12 @@ public struct MomentTallyRootView: View {
         // skipping both count as seen. MOMENTTALLY_ONBOARDING=1 forces it,
         // as on the Mac, for development and screenshots.
         .task {
+            // A capture scene (#425) lands on its surface before the first
+            // frame, and never under the tour: the scene is the frame.
+            if let scene = DemoMode.scene {
+                stage(scene)
+                return
+            }
             let forced = ProcessInfo.processInfo.environment["MOMENTTALLY_ONBOARDING"] == "1"
             if forced || !model.hasCompletedOnboarding { showsOnboarding = true }
         }
@@ -280,6 +286,23 @@ public struct MomentTallyRootView: View {
             case .help: present(.help)
             case .settings: present(.settings)
             }
+        }
+    }
+
+    /// Stage a capture scene (#425): the history model's part, then the
+    /// surface through the same seam every section route takes, so the
+    /// compact tabs and the regular canvas both land right. Orientation is
+    /// not staged here: an iPad app that supports every orientation
+    /// follows the device, and a geometry request is ignored (tried) — a
+    /// landscape frame is the simulator's to turn.
+    private func stage(_ scene: DemoScene) {
+        model.history.stage(scene)
+        switch scene {
+        case .launcher, .launcherPanel: open(.launcher)
+        case .log: open(.log)
+        case .calendarWeek: open(.calendar)
+        case .history30d: open(.history)
+        case .marks: open(.review)
         }
     }
 

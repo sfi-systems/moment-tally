@@ -12,36 +12,63 @@ SHOTS="$ROOT/captures/shots.yaml"
 RAW="$ROOT/captures/raw"
 OUT="$ROOT/captures/out"
 
-for tool in yq jq ffmpeg cwebp; do
+for tool in yq jq ffmpeg; do
     command -v "$tool" >/dev/null \
         || { echo "error: '$tool' not found (brew install yq jq ffmpeg webp)" >&2; exit 1; }
 done
+# cwebp is checked when a webp rendition comes up: an iOS-only batch (#425)
+# has none, and the iOS capture host need not carry it.
 [[ -d "$RAW" ]] || { echo "error: $RAW does not exist — capture first (/capture skill)" >&2; exit 1; }
 mkdir -p "$OUT"
 
-# One |-delimited line per output: id|kind|to|path|format|width|fps|theme.
+# shots.yaml as JSON. Two tools answer to `yq`: mikefarah's (brew) takes
+# `-o=json`, kislyuk's (pip) is a jq front end and takes jq's flags.
+shots_json() {
+    if yq --version 2>&1 | grep -q mikefarah; then yq -o=json '.' "$SHOTS"; else yq -c '.' "$SHOTS"; fi
+}
+
+# One |-delimited line per output:
+# id|platform|kind|to|device|path|format|width|fps|theme.
 # NOT @tsv: tab is IFS whitespace, so `read` collapses runs of tabs and an
 # empty width/fps would shift `theme` into the wrong variable (shipped dark
 # captures as -light renditions until 2026-08-24). A non-whitespace IFS
 # preserves empty fields.
 outputs() {
-    yq -o=json '.' "$SHOTS" | jq -r '
+    shots_json | jq -r '
         .shots[] | . as $s | .outputs[] |
-        [$s.id, $s.kind, .to, .path, .format,
+        [$s.id, ($s.platform // "mac"), $s.kind, .to, (.device // ""), .path, .format,
          (.width // "" | tostring), (.fps // "" | tostring), (.theme // "")] | join("|")'
 }
 
 missing=()
-while IFS='|' read -r id kind to path format width fps theme; do
+while IFS='|' read -r id platform kind to device path format width fps theme; do
     ext=png; [[ "$kind" == recording ]] && ext=mov
     # theme: light renditions come from the <id>-light raw; default is dark.
-    raw="$RAW/$id${theme:+-$theme}.$ext"
+    if [[ "$platform" == ios ]]; then
+        # iOS raws (#425) come off captures/drivers/ios-stills.sh, one per
+        # device, named without the manifest's ios- prefix.
+        raw="$RAW/ios/$device/${id#ios-}${theme:+-$theme}.$ext"
+    else
+        raw="$RAW/$id${theme:+-$theme}.$ext"
+    fi
     if [[ ! -f "$raw" ]]; then
-        missing+=("$(basename "$raw")")
+        missing+=("${raw#$RAW/}")
         continue
     fi
     # Staged filenames are destination-prefixed: readme label-review.png and
     # appstore label-review.png are different renditions of the same shot.
+    # iOS renditions carry the device too, so the iPhone and iPad launcher
+    # don't collide with each other or with the Mac's. export-captures.sh
+    # rebuilds the same names — keep the two rules identical.
+    if [[ "$platform" == ios ]]; then
+        dst="$OUT/$to-ios-$device-$(basename "$path")"
+        # Raw device pixels are the rendition: the storyboard panels are
+        # composed around them in Paper, and App Store Connect rejects a
+        # resized capture.
+        cp "$raw" "$dst"
+        echo "  $id ($device) → $(basename "$dst")"
+        continue
+    fi
     dst="$OUT/$to-$(basename "$path")"
     if [[ "$to" == appstore ]]; then
         # Mac App Store screenshots must be exactly 16:10 (2880×1800 here),
@@ -61,6 +88,7 @@ while IFS='|' read -r id kind to path format width fps theme; do
         png)
             cp "$raw" "$dst" ;;
         webp)
+            command -v cwebp >/dev/null || { echo "error: 'cwebp' not found (brew install webp)" >&2; exit 1; }
             cwebp -quiet -q 90 -metadata none "$raw" -o "$dst" ;;
         gif)
             # Two-pass palette for legible UI text at GIF's 256 colors.

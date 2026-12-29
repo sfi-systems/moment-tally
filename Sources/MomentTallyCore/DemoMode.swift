@@ -46,6 +46,54 @@ package enum DemoMode {
         }
         return false
     }
+
+    // MARK: Capture scenes (#425)
+
+    /// The scene a demo launch stages before its first frame, so a
+    /// screenshot loop needs no driver: `MOMENTTALLY_DEMO_SCENE=<id>` with
+    /// one of `DemoScene`'s raw values. Read only in demo mode; an unknown
+    /// value stages nothing. The shells apply it (the iOS root picks the
+    /// tab or canvas, the launcher opens a card), the kit's `HistoryModel`
+    /// sets the week, the Calendar mode and the History setup.
+    package static var scene: DemoScene? {
+        guard isActive else { return nil }
+        return scene(environment: ProcessInfo.processInfo.environment)
+    }
+
+    package static func scene(environment: [String: String]) -> DemoScene? {
+        environment["MOMENTTALLY_DEMO_SCENE"].flatMap(DemoScene.init(rawValue:))
+    }
+
+    /// The card whose quick marks the `launcher-panel` scene opens:
+    /// `MOMENTTALLY_DEMO_CARD=<tally name>`, the seed's Side Project by
+    /// default (its chips carry the repo pattern the story leads with).
+    package static var sceneCard: String {
+        sceneCard(environment: ProcessInfo.processInfo.environment)
+    }
+
+    package static func sceneCard(environment: [String: String]) -> String {
+        let name = environment["MOMENTTALLY_DEMO_CARD"] ?? ""
+        return name.isEmpty ? "Side Project" : name
+    }
+
+}
+
+/// The capture scenes (#425), named after what the frame must show; the
+/// raw values are the `MOMENTTALLY_DEMO_SCENE` spellings and the ids in
+/// `captures/shots.yaml`.
+package enum DemoScene: String, CaseIterable, Sendable {
+    /// The launcher as it comes up: the seed's running timer, the card grid.
+    case launcher
+    /// The launcher with one card's quick-mark panel open (`sceneCard`).
+    case launcherPanel = "launcher-panel"
+    /// The Log on the most recent full seeded week.
+    case log
+    /// The Calendar in week mode on the most recent full seeded week.
+    case calendarWeek = "calendar-week"
+    /// History over the last 30 days: time by `type`, then by `client`.
+    case history30d = "history-30d"
+    /// The Mark Review's first screen.
+    case marks
 }
 
 // MARK: - Demo store

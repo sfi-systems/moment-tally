@@ -49,6 +49,17 @@ import Testing
         #expect(!DemoMode.skipsOnboarding(environment: [:]))
     }
 
+    @Test func captureSceneParsesEveryIdAndIgnoresTheRest() {
+        for scene in DemoScene.allCases {
+            #expect(DemoMode.scene(environment: ["MOMENTTALLY_DEMO_SCENE": scene.rawValue]) == scene)
+        }
+        #expect(DemoMode.scene(environment: ["MOMENTTALLY_DEMO_SCENE": "history-30d"]) == .history30d)
+        #expect(DemoMode.scene(environment: ["MOMENTTALLY_DEMO_SCENE": "popover"]) == nil)
+        #expect(DemoMode.scene(environment: [:]) == nil)
+        #expect(DemoMode.sceneCard(environment: [:]) == "Side Project")
+        #expect(DemoMode.sceneCard(environment: ["MOMENTTALLY_DEMO_CARD": "Cooking"]) == "Cooking")
+    }
+
     // MARK: Determinism
 
     @Test func seedIsDeterministicForAFixedReferenceDate() {

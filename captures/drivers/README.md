@@ -32,3 +32,13 @@ After any take: `ffprobe` the duration and extract 2–3 beat frames — takes c
 end early (see ax-driving.md).
 
 Then: `just process-captures` && `just export-captures` per captures/README.md.
+
+## iOS (#425)
+
+`ios-stills.sh` is the one iOS driver, and it drives nothing: the app
+stages each `platform: ios` shot from its launch environment and the script
+reads the framebuffer with `simctl io screenshot` (see captures/README.md,
+"The iOS batch"). It needs no display, no Accessibility grant and no
+Bitrig; run it from any terminal after `just ios-build`. `MT_DRY_RUN=1`
+prints the plan. It is independent of the run order above — the Mac app
+and the simulators share nothing but the seed.

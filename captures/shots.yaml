@@ -9,7 +9,24 @@
 #
 # Schema:
 #   id        stable slug; raw capture is captures/raw/<id>.png (still)
-#             or captures/raw/<id>.mov (recording)
+#             or captures/raw/<id>.mov (recording). For platform: ios the
+#             raw is captures/raw/ios/<device>/<id>.png, one per device.
+#   platform  mac (default) | ios. Mac shots are driven on the capture
+#             host's display (captures/drivers/*.zsh, AX + screencapture).
+#             iOS shots are staged by the app itself (#425): the loop
+#             captures/drivers/ios-stills.sh boots each simulator in
+#             `devices`, launches in demo mode with the shot's `env`, and
+#             takes `simctl io screenshot` — headless, no driver.
+#   devices   ios only: keys of the top-level `devices` map to shoot.
+#   env       ios only: launch environment, on top of the demo variables
+#             the loop always sets (MOMENTTALLY_DEMO, _DEMO_ONBOARDED).
+#             MOMENTTALLY_DEMO_SCENE names the DemoScene the app stages;
+#             MOMENTTALLY_DEMO_CARD the card launcher-panel opens.
+#   orientation  ios only, `landscape`: the simulator must be turned first
+#             (Device Hub › Device › Rotate, or Bitrig's orientation
+#             setting) — an iPad app that supports every orientation
+#             follows the device, so the app cannot turn itself. The loop
+#             shoots it anyway and warns when the frame came out portrait.
 #   kind      still | recording
 #   surface   which app surface this shows
 #   scene     what must be visible — the contract a re-capture has to meet.
@@ -17,11 +34,16 @@
 #   outputs   renditions, one per consumer file:
 #     to      readme | website | appstore  (destination roots: this repo /
 #             $MOMENTTALLY_WEBSITE_DIR / this repo — see
-#             scripts/export-captures.sh). appstore renditions are composited
-#             onto a flattened 2880×1800 canvas — dark charcoal #17151a, or
-#             light #f5f5f7 for theme:light renditions — to meet the Mac App
-#             Store 16:10 screenshot spec; upload the files in
-#             captures/appstore/ to App Store Connect by hand.
+#             scripts/export-captures.sh). Mac appstore renditions are
+#             composited onto a flattened 2880×1800 canvas — dark charcoal
+#             #17151a, or light #f5f5f7 for theme:light renditions — to meet
+#             the Mac App Store 16:10 screenshot spec; upload the files in
+#             captures/appstore/ to App Store Connect by hand. iOS appstore
+#             renditions are the raw device pixels, uncomposited: the
+#             storyboard panels are composed around them in Paper (file
+#             "Moment Tally", page "Store Story Study") and exported from
+#             there at the App Store Connect sizes.
+#     device  ios only: which device's raw this rendition comes from.
 #     path    destination-repo-relative path
 #     format  png | webp | gif | mp4
 #     width   target pixel width; omit to keep the native (2x retina) size.
@@ -33,6 +55,14 @@
 #             images to the -light variant when its light theme is active;
 #             appstore light renditions ship alongside the dark set for the
 #             App Store presentation.
+
+# The iOS simulators the loop shoots (#425), by the key `devices` lists.
+# These are the App Store Connect screenshot groups: the newest Pro Max
+# iPhone makes the 1320×2868 "large Dynamic Island" set that covers every
+# iPhone, the 13-inch iPad Pro the 2064×2752 iPad set. simctl names.
+devices:
+  iphone: { simulator: "iPhone 18 Pro Max" }
+  ipad:   { simulator: "iPad Pro 13-inch (M5)" }
 
 shots:
   - id: popover
@@ -210,3 +240,125 @@ shots:
       - { to: website, path: static/screenshots/settings-light.webp, format: webp, theme: light }
       - { to: appstore, path: captures/appstore/settings.png, format: png }
       - { to: appstore, path: captures/appstore/settings-light.png, format: png, theme: light }
+
+  # --- iOS (#425): the App Store story's beats, staged by DemoScene -------
+  # Dark is the canonical theme here too; every beat ships both because the
+  # storyboard's panels alternate (beats 1–2 light, 3–4 dark).
+
+  - id: ios-launcher-panel
+    platform: ios
+    kind: still
+    surface: iPhone/iPad launcher, quick-mark panel open
+    devices: [iphone, ipad]
+    env: { MOMENTTALLY_DEMO_SCENE: launcher-panel }
+    scene: |
+      Beat 1, "Mark the moment". The launcher with the seed's running
+      Client Rebrand timer in the Running section and Side Project's
+      quick-mark panel lifted over the grid: its repo:/issue: chips and
+      the +planning / +review / +debugging type chips. The other cards
+      (Client Rebrand, Menu Shoot, Cooking, Wellness, Reading, Writing…)
+      in their card colors around it. On the iPad the split root in
+      portrait: the grid above the Log pane.
+    outputs:
+      - { to: appstore, device: iphone, path: captures/appstore/ios/iphone/launcher-panel.png, format: png }
+      - { to: appstore, device: iphone, path: captures/appstore/ios/iphone/launcher-panel-light.png, format: png, theme: light }
+      - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/launcher-panel.png, format: png }
+      - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/launcher-panel-light.png, format: png, theme: light }
+
+  - id: ios-launcher
+    platform: ios
+    kind: still
+    surface: iPhone/iPad launcher
+    devices: [iphone, ipad]
+    env: { MOMENTTALLY_DEMO_SCENE: launcher }
+    scene: |
+      The launcher as it comes up: the running Client Rebrand timer, the
+      full card grid, no panel. The iPhone half of beat 5 ("one app,
+      every device") and the fallback for beat 1.
+    outputs:
+      - { to: appstore, device: iphone, path: captures/appstore/ios/iphone/launcher.png, format: png }
+      - { to: appstore, device: iphone, path: captures/appstore/ios/iphone/launcher-light.png, format: png, theme: light }
+      - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/launcher.png, format: png }
+      - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/launcher-light.png, format: png, theme: light }
+
+  - id: ios-launcher-landscape
+    platform: ios
+    kind: still
+    surface: iPad split root, landscape
+    devices: [ipad]
+    orientation: landscape
+    env: { MOMENTTALLY_DEMO_SCENE: launcher }
+    scene: |
+      The iPad half of beat 5: the split root in landscape — launcher
+      column with the running timer beside the Log pane on today's
+      seeded moments. Same running timer as the iPhone and Mac shots
+      taken the same day. Turn the simulator before the batch (see
+      `orientation` above) and keep it booted (MT_KEEP_BOOTED=1), or
+      re-take this one shot after turning it.
+    outputs:
+      - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/launcher-landscape.png, format: png }
+      - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/launcher-landscape-light.png, format: png, theme: light }
+
+  - id: ios-log
+    platform: ios
+    kind: still
+    surface: iPhone Log tab / iPad Log pane
+    devices: [iphone, ipad]
+    env: { MOMENTTALLY_DEMO_SCENE: log }
+    scene: |
+      The Log on the most recent full seeded week: days of spans with
+      their mark chips and notes. On the iPad the launcher split with the
+      Log pane open. Not a storyboard beat; the README and website use it.
+    outputs:
+      - { to: appstore, device: iphone, path: captures/appstore/ios/iphone/log.png, format: png }
+      - { to: appstore, device: iphone, path: captures/appstore/ios/iphone/log-light.png, format: png, theme: light }
+      - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/log.png, format: png }
+      - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/log-light.png, format: png, theme: light }
+
+  - id: ios-calendar
+    platform: ios
+    kind: still
+    surface: iPhone Calendar tab / iPad Calendar canvas
+    devices: [iphone, ipad]
+    env: { MOMENTTALLY_DEMO_SCENE: calendar-week }
+    scene: |
+      Beat 3, "Your calendar builds itself". Week mode on the most recent
+      full seeded week: the seeded spans as colored blocks across the
+      seven columns, overlapping spans side by side.
+    outputs:
+      - { to: appstore, device: iphone, path: captures/appstore/ios/iphone/calendar.png, format: png }
+      - { to: appstore, device: iphone, path: captures/appstore/ios/iphone/calendar-light.png, format: png, theme: light }
+      - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/calendar.png, format: png }
+      - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/calendar-light.png, format: png, theme: light }
+
+  - id: ios-history
+    platform: ios
+    kind: still
+    surface: iPhone History tab / iPad History canvas
+    devices: [iphone, ipad]
+    env: { MOMENTTALLY_DEMO_SCENE: history-30d }
+    scene: |
+      Beat 4, "The time adds up". Range Last 30 days; two breakdown rows,
+      time by type and time by client, each a donut with its legend; the
+      per-day bars below.
+    outputs:
+      - { to: appstore, device: iphone, path: captures/appstore/ios/iphone/history.png, format: png }
+      - { to: appstore, device: iphone, path: captures/appstore/ios/iphone/history-light.png, format: png, theme: light }
+      - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/history.png, format: png }
+      - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/history-light.png, format: png, theme: light }
+
+  - id: ios-marks
+    platform: ios
+    kind: still
+    surface: iPhone Marks (under History) / iPad Marks canvas
+    devices: [iphone, ipad]
+    env: { MOMENTTALLY_DEMO_SCENE: marks }
+    scene: |
+      Beat 2, "In your own words" — today the key list with value counts;
+      #424 makes this screen the chip overview the storyboard draws, and
+      this shot follows it without a manifest change.
+    outputs:
+      - { to: appstore, device: iphone, path: captures/appstore/ios/iphone/marks.png, format: png }
+      - { to: appstore, device: iphone, path: captures/appstore/ios/iphone/marks-light.png, format: png, theme: light }
+      - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/marks.png, format: png }
+      - { to: appstore, device: ipad, path: captures/appstore/ios/ipad/marks-light.png, format: png, theme: light }
