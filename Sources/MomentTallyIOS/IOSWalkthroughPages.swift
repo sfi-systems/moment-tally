@@ -878,7 +878,7 @@ struct IOSSurfacesPage: View {
                     HStack(alignment: .top, spacing: 12) {
                         Group {
                             if surface.symbol == TagSet.markSymbol {
-                                TallyMarkIcon(size: 24, inset: Brand.symbolInset)
+                                BrandGlyphIcon(size: 24, inset: Brand.symbolInset)
                             } else {
                                 Image(systemName: surface.symbol)
                                     .font(.title3)

@@ -87,7 +87,7 @@ let appleHostTargets: [Target] = [
     // The Live Activity's shared half (#374): whole-file `#if os(iOS)`
     // like the shell, with no package dependency, because the widget
     // extension links it. One file builds on both platforms: the brand
-    // mark's shape, which the widget draws and the kit imports from here.
+    // glyphs' shapes, which the widget draws and the kit imports from here.
     .target(
         name: "MomentTallyActivity",
         path: "Sources/MomentTallyActivity",

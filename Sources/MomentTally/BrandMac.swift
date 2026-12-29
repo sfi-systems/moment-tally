@@ -1,10 +1,11 @@
 import SwiftUI
+import MomentTallyActivity
 import AppKit
 import MomentTallyKit
 
 // The AppKit half of the brand (#124 split): NSImage accessors for the spots
 // that need an image rather than a view — the menu bar, NSTabViewItems, the
-// About masthead. The portable brand (gradients, fonts, TallyMarkShape)
+// About masthead. The portable brand (gradients, fonts, BrandGlyph)
 // lives in MomentTallyKit/Brand.swift.
 extension Brand {
 
@@ -46,8 +47,8 @@ extension Brand {
     }
 
     /// The tally mark as a template image: the favicon's four bars and
-    /// strike, monochrome — drawn in code (the `TallyMarkShape` geometry, y
-    /// flipped for AppKit) rather than shipped as an asset, so there is
+    /// strike, monochrome — drawn in code (the `BrandGlyph` path, the same
+    /// geometry SwiftUI draws) rather than shipped as an asset, so there is
     /// nothing to rasterize per scale factor. Template rendering lets the
     /// system tint it for the state it lands in (dark menu bar, highlight,
     /// reduced transparency; selected toolbar item; an accent-filled menu
@@ -65,33 +66,12 @@ extension Brand {
     /// optical padding SF Symbols carry inside their bounds and the mark,
     /// bleeding to its edges, does not. It reads oversized beside them at 0.
     static func tallyMark(size: CGFloat, inset: CGFloat = 0) -> NSImage {
+        // Flipped, so the glyph's y-down path lands as SwiftUI draws it.
         let image = NSImage(size: NSSize(width: size, height: size),
-                            flipped: false) { rect in
+                            flipped: true) { rect in
             let box = rect.insetBy(dx: rect.width * inset, dy: rect.height * inset)
-            let place = NSAffineTransform()
-            place.translateX(by: box.minX, yBy: box.minY)
-            place.concat()
-            let scale = NSAffineTransform()
-            scale.scale(by: box.width / 64.0)
-            scale.concat()
-            let mark = NSBezierPath()
-            for x: CGFloat in [11.25, 23.25, 35.25, 47.25] {
-                mark.append(NSBezierPath(
-                    roundedRect: NSRect(x: x, y: 7, width: 5.5, height: 50),
-                    xRadius: 2.75, yRadius: 2.75))
-            }
-            // SVG's rotate(-27°) about the centre, sign flipped with the axis.
-            let rotate = NSAffineTransform()
-            rotate.translateX(by: 32, yBy: 32)
-            rotate.rotate(byDegrees: 27)
-            rotate.translateX(by: -32, yBy: -32)
-            let strike = NSBezierPath(
-                roundedRect: NSRect(x: 3, y: 29.25, width: 58, height: 5.5),
-                xRadius: 2.75, yRadius: 2.75)
-            strike.transform(using: rotate as AffineTransform)
-            mark.append(strike)
             NSColor.black.setFill()
-            mark.fill()
+            NSBezierPath(cgPath: BrandGlyph.mark.path(in: box).cgPath).fill()
             return true
         }
         image.isTemplate = true

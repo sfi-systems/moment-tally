@@ -165,7 +165,7 @@ struct MenuContentView: View {
             Button {
                 openSettings(tab: .tagSets)
             } label: {
-                Label { Text(.commonTallies)} icon: { TallyMarkIcon().padding(.leading, 0.9) }
+                Label { Text(.commonTallies)} icon: { BrandGlyphIcon().padding(.leading, 0.9) }
             }
             .buttonStyle(MenuRowButtonStyle())
 

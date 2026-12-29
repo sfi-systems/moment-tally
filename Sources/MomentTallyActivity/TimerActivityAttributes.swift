@@ -65,10 +65,10 @@ public struct TimerActivityAttributes: ActivityAttributes {
         }
     }
 
-    /// A tally's icon: an SF Symbol, or the Moment Tally mark.
+    /// A tally's icon: an SF Symbol, or one of the brand glyphs.
     public enum Icon: Codable, Hashable {
         case symbol(String)
-        case mark
+        case glyph(BrandGlyph)
     }
 
     /// A color and the text color that reads on it. The app decides the

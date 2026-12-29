@@ -16,10 +16,14 @@ What lives here:
 
 - `AppModel` and its sub-models (`HistoryModel`, `TagReviewModel`,
   `SpanEditSession`) — the observable state both apps drive.
-- `Brand` — colors, gradients, typography, `TallyMarkIcon` and
-  `TagSetIcon`. The favicon geometry under them, `TallyMarkShape`, lives
-  in [MomentTallyActivity](../MomentTallyActivity/README.md): the Live
+- `Brand` — colors, gradients, typography, `BrandGlyphIcon` and
+  `TagSetIcon`. The glyphs' geometry under them, `BrandGlyph` (the mark,
+  the fort, the estate), lives in
+  [MomentTallyActivity](../MomentTallyActivity/README.md): the Live
   Activity draws it too.
+- `SymbolCatalog` — every icon a tally can wear, read from the system's
+  SF Symbols metadata, and the fzf-style matcher the picker's result
+  list runs (#205).
 - The portable components and views (`Views/`): the launcher grid
   (`LauncherRowLayout`), its cards and the quick-mark panel both
   launchers float over them on glass (`LauncherQuickMarkPanel.swift`,

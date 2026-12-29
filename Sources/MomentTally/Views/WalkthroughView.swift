@@ -1606,7 +1606,7 @@ private struct SurfacesPage: View {
                             // The brand mark under its reserved name, an SF
                             // Symbol otherwise — TagSetIcon's convention.
                             if surface.symbol == TagSet.markSymbol {
-                                TallyMarkIcon(size: 24, inset: Brand.symbolInset).padding(.bottom, -8)
+                                BrandGlyphIcon(size: 24, inset: Brand.symbolInset).padding(.bottom, -8)
                             } else {
                                 Image(systemName: surface.symbol)
                             }

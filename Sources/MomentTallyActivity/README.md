@@ -19,9 +19,10 @@ What lives here:
   targets (below). `ChipFlow` folds the chips that do not fit into "+N".
 - `LiveTimerStop.swift` — the seam from the Stop intent to the store. The
   iOS shell installs the handler at launch.
-- `TallyMarkShape.swift` — the brand mark's geometry. A tally whose icon is
-  the mark draws it on the Lock Screen, so it moved here from the kit, and
-  the kit imports it. The one file that builds on the Mac too.
+- `BrandGlyphs.swift` — the brand glyphs' geometry: the mark, the fort and
+  the estate (#431), each a reserved icon name. A tally whose icon is one
+  draws it on the Lock Screen, so they live here rather than in the kit,
+  and the kit imports them. The one file that builds on the Mac too.
 - `Resources/Localizable.xcstrings` — the Lock Screen's few strings
   (#326), used through the symbols the build generates from their keys.
   The Stop intent's own strings are not here: that file compiles into the
@@ -40,6 +41,6 @@ What does not:
   rule), so it is the iOS shell's `LiveActivityController`. The widget
   draws only what it is sent.
 
-Every file but the mark's shape is whole-file `#if os(iOS)`, like the iOS
+Every file but the glyphs' is whole-file `#if os(iOS)`, like the iOS
 shell. The surface is `public` because the Xcode targets sit outside the
 package boundary.

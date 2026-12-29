@@ -168,6 +168,14 @@ extension AppModel {
                 rows: rows, moreRunning: activeTimers.count - rows.count))
     }
 
+    /// What the row draws for a tally's icon: a reserved name its brand
+    /// glyph, a symbol this system renders itself, and anything else the
+    /// mark — the same fallback the launcher card makes (#205).
+    private func icon(for symbol: String) -> TimerActivityAttributes.Icon {
+        if let glyph = BrandGlyph(rawValue: symbol) { return .glyph(glyph) }
+        return SymbolCatalog.renders(symbol) ? .symbol(symbol) : .glyph(.mark)
+    }
+
     private func liveTimerRow(for span: TimeSpan) -> TimerActivityAttributes.Row {
         let tally = tagSet(for: span)
         let tint: Color
@@ -189,7 +197,7 @@ extension AppModel {
             spanID: span.id,
             start: span.start,
             title: name.isEmpty ? nil : name,
-            icon: tally.map { $0.symbol == TagSet.markSymbol ? .mark : .symbol($0.symbol) },
+            icon: tally.map { icon(for: $0.symbol) },
             tint: .init(tint),
             chips: chips,
             moreChips: span.labels.count - chips.count)

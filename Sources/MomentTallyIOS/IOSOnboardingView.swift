@@ -230,7 +230,7 @@ private struct IOSWelcomePage: View {
                             .scaledToFit()
                             .frame(width: 96, height: 96)
                     } else {
-                        TallyMarkIcon(size: 64)
+                        BrandGlyphIcon(size: 64)
                             .foregroundStyle(Brand.brandGradient)
                     }
                 }

@@ -2226,28 +2226,6 @@
         }
       }
     },
-    "settings.noSfSymbolWith": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No SF Symbol with this name"
-          }
-        }
-      }
-    },
-    "settings.notAKnownSf": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not a known SF Symbols name — the launcher card will show no icon until it is corrected."
-          }
-        }
-      }
-    },
     "settings.offeredAsOneClick": {
       "extractionState": "manual",
       "localizations": {
@@ -2277,17 +2255,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open the form for valueless marks"
-          }
-        }
-      }
-    },
-    "settings.other": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Other"
           }
         }
       }
@@ -2358,17 +2325,6 @@
         }
       }
     },
-    "settings.sfSymbolName": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SF Symbol name"
-          }
-        }
-      }
-    },
     "settings.showKeysOnQuick": {
       "extractionState": "manual",
       "localizations": {
@@ -2420,17 +2376,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Swipe a tally to delete it. Deleting removes only its Launcher card — recorded time keeps its marks."
-          }
-        }
-      }
-    },
-    "settings.symbolName": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Symbol name"
           }
         }
       }
@@ -2519,17 +2464,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tallies"
-          }
-        }
-      }
-    },
-    "settings.tallyMark": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tally mark"
           }
         }
       }
@@ -2673,6 +2607,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "With no marks, the card uses this color. Card colors stay on this device."
+          }
+        }
+      }
+    },
+    "symbolPicker.estate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estate"
+          }
+        }
+      }
+    },
+    "symbolPicker.fort": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fort"
+          }
+        }
+      }
+    },
+    "symbolPicker.noMatches": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No symbols match"
+          }
+        }
+      }
+    },
+    "symbolPicker.noSfSymbolWith": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No SF Symbol with this name"
+          }
+        }
+      }
+    },
+    "symbolPicker.notAKnownSf": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not a known SF Symbols name — the launcher card shows the tally mark until it is corrected."
+          }
+        }
+      }
+    },
+    "symbolPicker.searchSymbols": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search symbols"
+          }
+        }
+      }
+    },
+    "symbolPicker.symbolName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbol name"
+          }
+        }
+      }
+    },
+    "symbolPicker.tallyMark": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tally mark"
           }
         }
       }

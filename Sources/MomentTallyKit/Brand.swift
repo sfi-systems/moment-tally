@@ -146,39 +146,55 @@ package enum Brand {
     }
 }
 
-// `TallyMarkShape`, the mark's geometry, lives in MomentTallyActivity: the
+// `BrandGlyph`, the glyphs' geometry, lives in MomentTallyActivity: the
 // widget extension draws it too and links that module alone (#374).
 
-/// The tally mark standing in for an SF Symbol in SwiftUI, where the symbols
+/// A brand glyph standing in for an SF Symbol in SwiftUI, where the symbols
 /// it sits beside get two things for free: they tint with `foregroundStyle`
 /// (menu rows fill accent and flip their content white on hover — see
 /// `MenuRowButtonStyle`), and they scale with the surrounding type — a
-/// foreground-filled `TallyMarkShape` buys the first, `@ScaledMetric` the
-/// second.
-package struct TallyMarkIcon: View {
+/// foreground-filled `BrandGlyphShape` buys the first, `@ScaledMetric` the
+/// second. The mark by default; the fort and the estate (#431) by name.
+package struct BrandGlyphIcon: View {
+    var glyph: BrandGlyph
     /// Point size at the default type size, scaled from there.
     var size: CGFloat = 14
     var inset: CGFloat = 0
     @ScaledMetric private var scale: CGFloat = 1
 
-    package init(size: CGFloat = 14, inset: CGFloat = 0) {
+    package init(_ glyph: BrandGlyph = .mark, size: CGFloat = 14, inset: CGFloat = 0) {
+        self.glyph = glyph
         self.size = size
         self.inset = inset
     }
 
     package var body: some View {
         let side = size * scale
-        TallyMarkShape()
+        BrandGlyphShape(glyph)
             .frame(width: side * (1 - 2 * inset), height: side * (1 - 2 * inset))
             .frame(width: side, height: side)
     }
 }
 
-/// A set's launcher icon: its SF Symbol, or the brand mark when it carries
-/// the reserved name. Sized in points rather than by `.font`, which reaches a
+extension BrandGlyph {
+    /// What a person calls the glyph: the picker's tile and row label, and
+    /// what VoiceOver reads in place of the reserved name.
+    package var title: LocalizedStringResource {
+        switch self {
+        case .mark: return .symbolPickerTallyMark
+        case .fort: return .symbolPickerFort
+        case .estate: return .symbolPickerEstate
+        }
+    }
+}
+
+/// A set's launcher icon: its SF Symbol, or the brand glyph when it carries
+/// a reserved name. Sized in points rather than by `.font`, which reaches a
 /// symbol but not an image — so both branches take the same number and land
 /// at the same size, with `Brand.symbolInset` covering the optical padding
-/// the mark lacks.
+/// the glyphs lack. A name this system cannot draw — a typo, a symbol newer
+/// than this OS, a reserved name from a newer build, all of which sync in —
+/// shows the mark rather than a blank (#205).
 package struct TagSetIcon: View {
     let set: TagSet
     var size: CGFloat
@@ -191,11 +207,13 @@ package struct TagSetIcon: View {
     }
 
     package var body: some View {
-        if set.symbol == TagSet.markSymbol {
-            TallyMarkIcon(size: size, inset: Brand.symbolInset)
-        } else {
+        if let glyph = BrandGlyph(rawValue: set.symbol) {
+            BrandGlyphIcon(glyph, size: size, inset: Brand.symbolInset)
+        } else if SymbolCatalog.renders(set.symbol) {
             Image(systemName: set.symbol)
                 .font(.system(size: size, weight: weight))
+        } else {
+            BrandGlyphIcon(.mark, size: size, inset: Brand.symbolInset)
         }
     }
 }

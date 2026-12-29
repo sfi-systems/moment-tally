@@ -266,9 +266,9 @@ struct TallyIconTile: View {
                 Image(systemName: name)
                     .font(.system(size: glyph * 0.85, weight: .semibold))
                     .foregroundStyle(row.tint.darkContent ? .black : .white)
-            case .mark:
+            case .glyph(let brand):
                 tile(Color(activityHex: row.tint.hex))
-                TallyMarkShape()
+                BrandGlyphShape(brand)
                     .fill(row.tint.darkContent ? .black : .white)
                     .frame(width: glyph, height: glyph)
             case nil:
