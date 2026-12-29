@@ -145,7 +145,9 @@ demo-mode launch.
 
 ## CI
 
-The Gitea Actions job runs on Linux: the core suite plus a parse of every
+The Gitea Actions job runs on Linux, in the fleet's Swift image
+(`sfi/swift-ci`, built by sfi/action-runner-image, pinned by sha in
+`.gitea/workflows/ci.yaml`): the core suite plus a parse of every
 Swift file. Neither app is compiled in CI — a Mac runner is a separate
 decision. Until then, a change to the kit or either shell is only known to
 build when a Mac has built it, so say in the PR what was built and how

@@ -1,11 +1,17 @@
 # Gitea Actions CI for Moment Tally: the Swift core suite on every push.
 #
-# The Swift side runs in the official swift image (the runners themselves
-# have no toolchain): off-Mac the manifest drops the app layers and
-# MomentTallyTests, so a plain `swift test` covers MomentTallyCore, the
-# CLI, and MomentTallyCoreTests. What still needs a Mac: MomentTallyTests
-# (the app module) and the CloudKit-backed core tests, which gate
-# themselves out off-Apple via canImport.
+# The Swift side runs in the fleet's Swift image (the runners themselves
+# have no toolchain): sfi/swift-ci, the official swift image plus the
+# three packages this job used to install on every run, built by
+# sfi/action-runner-image and pinned by sha (#428). The image bakes no
+# CA root: the runner binds the fort's trust bundle into every job
+# container (sfi/estate-hub#140), which is also why a stock swift image
+# could not clone from the forge before that landed. Off-Mac the
+# manifest drops the app layers and MomentTallyTests, so a plain
+# `swift test` covers MomentTallyCore, the CLI, and MomentTallyCoreTests.
+# What still needs a Mac: MomentTallyTests (the app module) and the
+# CloudKit-backed core tests, which gate themselves out off-Apple via
+# canImport.
 #
 # The Go server and its image build used to live here too; the self-hosted
 # transport was retired in #272 (the tree is intact at the v1.2.2 tag).
@@ -18,15 +24,8 @@ on:
 jobs:
   swift-core-check:
     runs-on: ubuntu-latest
-    # Match the swiftly toolchain the dev machines use (justfile builds).
-    container: swift:6.4
+    container: forge.streetfortress.cloud/sfi/swift-ci:9746dee
     steps:
-      # The swift image is bare: no node (actions/checkout is a JS action,
-      # and unlike the runner's default ubuntu image the container must
-      # supply it) and no sqlite3.h (GRDB compiles against the system
-      # SQLite on Linux).
-      - name: Install build deps
-        run: apt-get update -qq && apt-get install -y -qq nodejs libsqlite3-dev python3
       - uses: actions/checkout@v6
       # The manifest drops the app layer off-Mac (Package.swift's
       # `#if os(macOS)`), so the test step below never opens two thirds of
