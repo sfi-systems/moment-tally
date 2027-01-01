@@ -19,6 +19,7 @@ struct TimerLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TimerActivityAttributes.self) { context in
             TimerActivityBanner(state: context.state) { StopTimerIntent(spanID: $0) }
+                .activityBackgroundTint(.black.opacity(0.8))
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             let tint = context.state.rows.first.map { Color(activityHex: $0.tint.hex) }

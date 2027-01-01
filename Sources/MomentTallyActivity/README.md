@@ -14,14 +14,9 @@ What lives here:
   up to two rows (icon, name, tint, colored chips) and a count of the rest.
 - `TimerActivityViews.swift` — the Lock Screen banner (one timer: icon and
   name large, chips below; several: a row per span) and the island's
-  compact, minimal and expanded views. On the full StandBy screen, one
-  timer gets its own layout around a large clock (`FullscreenTimer`,
-  #438) and several keep the rows; the Always-On display dims the color
-  fills. The simulator shows the Always-On display (lock an iPhone that
-  has one) but not StandBy, so check that layout on a phone. Views with
-  a Stop button are generic over the intent, because the intent type
-  lives in the Xcode targets (below). `ChipFlow` folds the chips that do
-  not fit into "+N".
+  compact, minimal and expanded views. Views with a Stop button are
+  generic over the intent, because the intent type lives in the Xcode
+  targets (below). `ChipFlow` folds the chips that do not fit into "+N".
 - `LiveTimerStop.swift` — the seam from the Stop intent to the store. The
   iOS shell installs the handler at launch.
 - `BrandGlyphs.swift` — the brand glyphs' geometry: the mark, the fort and

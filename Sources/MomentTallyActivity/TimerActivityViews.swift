@@ -1,7 +1,6 @@
 #if os(iOS)
 import AppIntents
 import SwiftUI
-import WidgetKit
 
 // The presentations of the timers' Live Activity (#374), after the Paper
 // mockup on the "Live Activity" page. The widget extension assembles them
@@ -15,11 +14,6 @@ import WidgetKit
 //   two lines;
 // - several timers: a row per span (icon, name or chips, clock, Stop),
 //   then "+N more running".
-// StandBy shows the banner on the full screen in landscape, at twice its
-// size (#438). One timer gets a layout of its own there, around the clock;
-// several keep the rows, which read from a distance at that scale.
-// With reduced luminance (the Always-On display) the color fills dim and
-// the clocks stay white.
 // The compact and minimal island are a glanceable value: the oldest
 // span's icon and clock, as the Mac's menu bar shows one clock.
 
@@ -28,8 +22,6 @@ typealias Row = TimerActivityAttributes.Row
 /// The Lock Screen banner, also the island's stand-in on devices without
 /// one.
 public struct TimerActivityBanner<Stop: AppIntent>: View {
-    @Environment(\.isActivityFullscreen) private var isFullscreen
-
     var state: TimerActivityAttributes.ContentState
     var stop: (Int) -> Stop
 
@@ -42,13 +34,8 @@ public struct TimerActivityBanner<Stop: AppIntent>: View {
     public var body: some View {
         Group {
             if state.rows.count == 1, state.moreRunning == 0, let row = state.rows.first {
-                if isFullscreen {
-                    FullscreenTimer(row: row, stop: stop(row.spanID))
-                        .padding(14)
-                } else {
-                    SingleTimer(row: row, stop: stop(row.spanID))
-                        .padding(16)
-                }
+                SingleTimer(row: row, stop: stop(row.spanID))
+                    .padding(16)
             } else {
                 TimerActivityRows(state: state, stop: stop)
                     .padding(.horizontal, 16)
@@ -57,41 +44,6 @@ public struct TimerActivityBanner<Stop: AppIntent>: View {
         }
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
-        // The system extends the tint over the whole StandBy screen, where
-        // solid black meets the bezel without an edge.
-        .activityBackgroundTint(isFullscreen ? .black : .black.opacity(0.8))
-    }
-}
-
-/// One timer on the full StandBy screen: the clock as large as the height
-/// allows, the icon and name above it. The marks stay off it, except where
-/// they stand in for the name. The sizes are in the banner's points, which
-/// the system doubles, and the whole fits the banner's 160 pt height.
-struct FullscreenTimer<Stop: AppIntent>: View {
-    var row: Row
-    var stop: Stop
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 10) {
-                TallyIconTile(row: row, side: 36)
-                Group {
-                    if let title = row.title {
-                        Text(title)
-                            .font(.system(size: 22, weight: .semibold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    } else {
-                        ChipLine(row: row, fontSize: 15, maxLines: 1)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                TimerActivityStopButton(stop: stop, label: row.spokenName, side: 36)
-            }
-            ElapsedClock(start: row.start, alignment: .center)
-                .font(.system(size: 72, weight: .semibold))
-                .frame(maxWidth: .infinity)
-        }
     }
 }
 
@@ -264,8 +216,6 @@ public struct TimerActivityMinimal: View {
 
 /// The Stop control. Its intent stops the span in the app's process.
 struct TimerActivityStopButton<Stop: AppIntent>: View {
-    @Environment(\.isLuminanceReduced) private var isDimmed
-
     var stop: Stop
     var label: String
     var side: CGFloat
@@ -273,10 +223,10 @@ struct TimerActivityStopButton<Stop: AppIntent>: View {
     var body: some View {
         Button(intent: stop) {
             RoundedRectangle(cornerRadius: side * 0.075)
-                .fill(.white.opacity(isDimmed ? 0.6 : 1))
+                .fill(.white)
                 .frame(width: side * 0.35, height: side * 0.35)
                 .frame(width: side, height: side)
-                .background(.white.opacity(isDimmed ? 0.08 : 0.16), in: .circle)
+                .background(.white.opacity(0.16), in: .circle)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(String(localized: .timerActivityStop(label)))
@@ -291,24 +241,19 @@ struct TimerActivityStopButton<Stop: AppIntent>: View {
 /// (measured, not guessed); the scale factor covers ten hours and more.
 struct ElapsedClock: View {
     var start: Date
-    var alignment: TextAlignment = .trailing
 
     var body: some View {
         Text(timerInterval: start...Date.distantFuture, countsDown: false)
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.75)
-            .multilineTextAlignment(alignment)
+            .multilineTextAlignment(.trailing)
     }
 }
 
 /// A span's icon on its tally's color, as on the launcher card. A blank
 /// timer gets a neutral stopwatch, so the rows' columns stay aligned.
-/// With reduced luminance the color dims, and the icon on it turns white:
-/// black would sink into the dimmed color.
 struct TallyIconTile: View {
-    @Environment(\.isLuminanceReduced) private var isDimmed
-
     var row: Row
     var side: CGFloat
 
@@ -317,14 +262,14 @@ struct TallyIconTile: View {
         ZStack {
             switch row.icon {
             case .symbol(let name):
-                tile(Color(activityHex: row.tint.hex).dimmedFill(isDimmed))
+                tile(Color(activityHex: row.tint.hex))
                 Image(systemName: name)
                     .font(.system(size: glyph * 0.85, weight: .semibold))
-                    .foregroundStyle(ink)
+                    .foregroundStyle(row.tint.darkContent ? .black : .white)
             case .glyph(let brand):
-                tile(Color(activityHex: row.tint.hex).dimmedFill(isDimmed))
+                tile(Color(activityHex: row.tint.hex))
                 BrandGlyphShape(brand)
-                    .fill(ink)
+                    .fill(row.tint.darkContent ? .black : .white)
                     .frame(width: glyph, height: glyph)
             case nil:
                 tile(Color(white: 0.17))
@@ -335,10 +280,6 @@ struct TallyIconTile: View {
         }
         .frame(width: side, height: side)
         .accessibilityHidden(true)
-    }
-
-    private var ink: Color {
-        row.tint.darkContent && !isDimmed ? .black : .white
     }
 
     private func tile(_ color: Color) -> some View {
@@ -384,8 +325,6 @@ struct ChipLine: View {
 }
 
 struct ChipLabel: View {
-    @Environment(\.isLuminanceReduced) private var isDimmed
-
     var text: String
     var fill: Color
     var ink: Color
@@ -395,10 +334,10 @@ struct ChipLabel: View {
         Text(text)
             .font(.system(size: fontSize, weight: .semibold))
             .lineLimit(1)
-            .foregroundStyle(isDimmed ? .white : ink)
+            .foregroundStyle(ink)
             .padding(.horizontal, fontSize * 0.65)
             .padding(.vertical, fontSize * 0.22)
-            .background(fill.dimmedFill(isDimmed), in: .capsule)
+            .background(fill, in: .capsule)
     }
 }
 
@@ -503,12 +442,6 @@ extension TimerActivityAttributes.Row {
 }
 
 extension Color {
-    /// A fill on the Always-On display: enough of the color to tell two
-    /// tallies apart, and dark enough for white text on any of them.
-    func dimmedFill(_ isDimmed: Bool) -> Color {
-        isDimmed ? opacity(0.3) : self
-    }
-
     /// `#rrggbb` to a color. The kit has its own parser, but the widget
     /// extension links only this module; an unreadable string reads as
     /// the app's blue, the default color of a new mark key.
